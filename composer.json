@@ -1,0 +1,33 @@
+{
+  "name": "attlaz/adapter-base",
+  "description": "",
+  "authors": [
+    {
+      "name": "Stijn Duynslaeger",
+      "email": "stijn@echron.be"
+    }
+  ],
+  "require": {
+    "php": ">=7.0",
+    "psr/log": "^1.0",
+    "echron/datatypes": "dev-develop",
+    "echron/tools": "1.0.*",
+    "echron/io": "dev-develop"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^6.0.0",
+    "monolog/monolog": "^1.23.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "Attlaz\\Adapter\\Base\\": "src/"
+    }
+  },
+  "repositories": [
+    {
+      "type": "composer",
+      "url": "https://packagist.echron.be/"
+    }
+  ],
+  "minimum-stability": "dev"
+}
