@@ -5,7 +5,7 @@ namespace Attlaz\Adapter\Base\RemoteService;
 
 use Psr\Log\LoggerAwareInterface;
 
-interface IRemoteService extends LoggerAwareInterface
+interface RemoteService extends LoggerAwareInterface
 {
     public function connect(): bool;
 

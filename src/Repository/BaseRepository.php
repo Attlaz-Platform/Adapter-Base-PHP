@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\Repository;
 
-use Attlaz\Adapter\Base\RemoteService\IRemoteService;
+use Attlaz\Adapter\Base\RemoteService\RemoteService;
 use Echron\DataTypes\BasicObject;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
@@ -24,7 +24,7 @@ abstract class BaseRepository extends BasicObject implements LoggerAwareInterfac
      */
     protected $logger;
 
-    public function __construct(IRemoteService $remoteService, CacheInterface $cache = null, LoggerInterface $logger = null)
+    public function __construct(RemoteService $remoteService, CacheInterface $cache = null, LoggerInterface $logger = null)
     {
         $this->_remoteService = $remoteService;
         $this->_cacheRepository = $cache;
@@ -32,7 +32,7 @@ abstract class BaseRepository extends BasicObject implements LoggerAwareInterfac
 
     }
 
-    public final function getRemoteService(): IRemoteService
+    public final function getRemoteService(): RemoteService
     {
         return $this->_remoteService;
     }
