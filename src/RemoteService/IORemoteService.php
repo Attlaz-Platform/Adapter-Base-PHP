@@ -29,7 +29,10 @@ abstract class IORemoteService extends BasicObject implements RemoteService
 
     public function pullFile(string $remotePath, string $localPath): string
     {
-        $this->logger->debug('Pull file: "' . $remotePath . '" > "' . $localPath . '"');
+        if ($this->logger) {
+            $this->logger->debug('Pull file: "' . $remotePath . '" > "' . $localPath . '"');
+        }
+
         $this->connect();
 
         //TODO: make lazy
@@ -50,9 +53,11 @@ abstract class IORemoteService extends BasicObject implements RemoteService
 
     public function pushFile(string $localPath, string $remotePath = null, bool $lazy = true): int
     {
-        $this->logger->debug('Push file: "' . $localPath . '" > "' . $remotePath . '" (lazy: ' . $lazy . ')');
-        $this->connect();
+        if ($this->logger) {
+            $this->logger->debug('Push file: "' . $localPath . '" > "' . $remotePath . '" (lazy: ' . $lazy . ')');
+        }
 
+        $this->connect();
 
         $bytes = 0;
 
