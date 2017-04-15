@@ -57,6 +57,34 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->connected;
     }
 
+    public function useSSHTunnel(string $authFile, string $user, string $host, bool $verbose = false)
+    {
+        //TODO: this is not secure!!!
+        $tmpDir = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . '.ssh';
+        mkdir($tmpDir);
+        $authFile2 = $tmpDir . \DIRECTORY_SEPARATOR . 'id_rsa_attlaz';
+        copy($authFile, $authFile2);
+
+        $x = chmod($authFile2, 0400);
+
+        $this->startSSHTunnel($authFile2, $user, $host, $verbose);
+
+        unlink($authFile2);
+        rmdir($tmpDir);
+    }
+
+    private function startSSHTunnel(string $authFile, string $user, string $host, bool $verbose = false)
+    {
+        $cmd = 'ssh -o StrictHostKeyChecking=no -i ' . $authFile . ' -4fNg -L 3307:localhost:3306 ' . $user . '@' . $host . ' sleep 10 > /dev/null';
+        if ($verbose) {
+            $cmd = $cmd . ' -v';
+        }
+        $res = shell_exec($cmd);
+
+        //TODO: workaround for sleep
+        sleep(1);
+    }
+
     /**
      * @param       $query
      * @param array $bind
