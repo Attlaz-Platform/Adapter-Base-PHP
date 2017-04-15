@@ -29,6 +29,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     //
     private $_debugQueries = false;
 
+    /** @var  LoggerInterface */
     private $logger;
 
     function __construct(string $database, string $username, string $password, string $host = 'localhost', int $port = 3306)
@@ -80,8 +81,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
             $secondsSinceLaste = gmdate('U') - $this->lastQuery;
 
             if ($secondsSinceLaste > $reconnectAfter) {
-                //echo 'LAST QUERY MORE THAN ' . readableSeconds($reconnectAfter) . ': ' . readableSeconds($secondsSinceLaste) . PHP_EOL;
-                //MySQL server has gone away
+                if ($this->logger) {
+                    $this->logger->info('Last query was ' . $secondsSinceLaste . ' seconds ago, reconnecting');
+                }
                 //Reconnect
                 $this->connected = false;
                 $this->_client->getDriver()
@@ -89,13 +91,6 @@ class SqlRemoteService extends BasicObject implements RemoteService
                               ->disconnect();
             }
 
-            //            if ($secondsSinceLaste > 300) {
-            //                $this->_client->getDriver()
-            //                              ->getConnection()
-            //                              ->disconnect();
-            //
-            //                $this->connected = false;
-            //            }
         }
 
         if (!$this->connected) {
@@ -108,7 +103,6 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 'port'     => $this->port,
                 'charset'  => 'utf8',
             ];
-            // var_dump($cnf);
 
             try {
                 $this->_client = new Adapter($cnf);
@@ -116,20 +110,17 @@ class SqlRemoteService extends BasicObject implements RemoteService
                               ->getConnection()
                               ->connect();
 
-                // var_dump($this->_client->getDriver()->getConnection()->isConnected());
-
                 $this->_profiler = new Profiler();
                 $this->_client->setProfiler($this->_profiler);
                 $this->_helper = new SqlRemoteServiceHelper($this->_client);
-                $this->_helper->setLogger($this->logger);
+                if ($this->logger) {
+                    $this->_helper->setLogger($this->logger);
+                }
                 $this->connected = true;
             } catch (\Exception $ex) {
-                //  dump($ex->getMessage());
                 $this->connected = false;
                 throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . maskPassword($this->password) . ')`');
             }
-            //  die('Connected');
-            //$this->_debug('Connected');
 
         }
         $this->lastQuery = gmdate('U');
@@ -137,7 +128,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->connected;
     }
 
-    private function _formatResult($mysqlResult)
+    private function _formatResult($mysqlResult): Result
     {
         $affectedRows = 0;
         $data = [];
@@ -162,7 +153,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return 'Magento MySQL `' . $this->username . '@' . $this->host . ':' . $this->port . '/' . $this->database . '`';
     }
 
-    public function fetchOne($query, array $bind = [])
+    public function fetchOne(string $query, array $bind = [])
     {
         $result = $this->fetchAll($query, $bind);
         if (count($result->data) === 1) {
@@ -179,7 +170,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
      * @return Result
      * @throws \Exception
      */
-    public function fetchAll($query, array $bind = [])
+    public function fetchAll(string $query, array $bind = []): Result
     {
         $this->connect();
         //
@@ -194,7 +185,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
      *
      * @return Result
      */
-    public function insert($table, array $entries)
+    public function insert(string $table, array $entries): Result
     {
         $this->connect();
         //
@@ -212,7 +203,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    public function quoteIdentifier($identifier)
+    public function quoteIdentifier(string $identifier)
     {
         $this->connect();
 

@@ -281,13 +281,13 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return true;
     }
 
-    public function quoteIdentifier(array $identifier): array
+    public function quoteIdentifier(string $identifier): string
     {
         return $this->_connection->getPlatform()
                                  ->quoteIdentifier($identifier);
     }
 
-    public function quoteValue(string $value)
+    public function quoteValue($value)
     {
         return $this->_connection->getPlatform()
                                  ->quoteValue($value);
