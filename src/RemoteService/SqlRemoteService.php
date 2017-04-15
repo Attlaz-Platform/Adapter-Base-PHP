@@ -7,6 +7,7 @@ use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
 use Attlaz\Adapter\Base\RemoteService\Helper\SqlRemoteServiceHelper;
 use Echron\DataTypes\BasicObject;
+use Echron\Tools\StringHelper;
 use Psr\Log\LoggerInterface;
 
 use Zend\Db\Adapter\Adapter;
@@ -119,7 +120,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 $this->connected = true;
             } catch (\Exception $ex) {
                 $this->connected = false;
-                throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . maskPassword($this->password) . ')`');
+                throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`');
             }
 
         }

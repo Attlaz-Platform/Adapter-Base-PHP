@@ -61,9 +61,9 @@ abstract class IORemoteService extends BasicObject implements RemoteService
 
         $bytes = 0;
 
-        if (false && $lazy) {
-            $uploaded = -1;
-            // $uploaded = $this->client->uploadFileLazy($localPath, $remotePath);
+        if ($lazy) {
+
+            $uploaded = $this->client->pushLazy($localPath, $remotePath);
         } else {
             $uploaded = $this->client->push($localPath, $remotePath);
         }
