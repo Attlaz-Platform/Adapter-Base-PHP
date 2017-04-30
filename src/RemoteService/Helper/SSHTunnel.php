@@ -2,6 +2,8 @@
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
+use Echron\Tools\StringHelper;
+
 class SSHTunnel
 {
     private $authFile, $username, $hostname;
@@ -16,14 +18,27 @@ class SSHTunnel
     private function copyAuthFileToTempDirectory(): string
     {
         //TODO: this is not secure!!!
-        $tmpDir = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . '.ssh';
-        mkdir($tmpDir);
+        $tmpDir = $this->getTempDir();
+
         $authFile2 = $tmpDir . \DIRECTORY_SEPARATOR . 'id_rsa_attlaz';
         copy($this->authFile, $authFile2);
 
         $x = chmod($authFile2, 0400);
 
         return $authFile2;
+    }
+
+    private function getTempDir(): string
+    {
+        $rand = StringHelper::generateGuid();
+        $tmpDir = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . $rand;
+        if (!\is_dir($tmpDir)) {
+            mkdir($tmpDir);
+
+            return $tmpDir;
+        }
+
+        return $this->getTempDir();
     }
 
     public function open(int $localPort, int $remotePort, bool $verbose = false)
