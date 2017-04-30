@@ -37,6 +37,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
     /** @var SSHTunnel */
     private $sshTunnel;
 
+    private $sshTunnelLocalPort;
+    private $sshTunnelRemotePort;
+
     function __construct(string $database, string $username, string $password, string $host = 'localhost', int $port = 3306)
     {
         $this->database = $database;
@@ -62,9 +65,12 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->connected;
     }
 
-    public function useSSHTunnel(string $authFile, string $user, string $host, bool $verbose = false)
+    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = 3307)
     {
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
+
+        $this->sshTunnelLocalPort = $port;
+        $this->sshTunnelRemotePort = $this->port;
     }
 
     /**
@@ -105,19 +111,25 @@ class SqlRemoteService extends BasicObject implements RemoteService
         //TODO: when using a SSH tunnel, test if the tunnel is still open
 
         if (!$this->connected) {
-            $cnf = [
-                'driver'   => 'mysqli',
-                'database' => $this->database,
-                'username' => $this->username,
-                'password' => $this->password,
-                'hostname' => $this->host,
-                'port'     => $this->port,
-                'charset'  => 'utf8',
-            ];
+
 
             try {
                 if (!\is_null($this->sshTunnel)) {
-                    $this->sshTunnel->open();
+                    $this->sshTunnel->open($this->sshTunnelLocalPort, $this->sshTunnelRemotePort);
+                }
+
+                $cnf = [
+                    'driver'   => 'mysqli',
+                    'database' => $this->database,
+                    'username' => $this->username,
+                    'password' => $this->password,
+                    'hostname' => $this->host,
+                    'port'     => $this->port,
+                    'charset'  => 'utf8',
+                ];
+
+                if (!\is_null($this->sshTunnel)) {
+                    $cnf['port'] = $this->sshTunnelLocalPort;
                 }
 
                 $this->_client = new Adapter($cnf);

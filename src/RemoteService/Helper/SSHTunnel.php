@@ -26,7 +26,7 @@ class SSHTunnel
         return $authFile2;
     }
 
-    public function open(bool $verbose = false)
+    public function open(int $localPort, int $remotePort, bool $verbose = false)
     {
         //   $oldErrorReporting = error_reporting(0);
 
@@ -48,7 +48,8 @@ class SSHTunnel
          *
          * -4 Forces connections using IPv4 addresses only.
          */
-        $cmd = 'ssh -o StrictHostKeyChecking=no -i ' . $authFile . ' -4 -f -L  3307:localhost:3306 ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
+//        $cmd = 'ssh -o StrictHostKeyChecking=no -i ' . $authFile . ' -4 -f -L  3307:localhost:3306 ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
+        $cmd = 'ssh -o StrictHostKeyChecking=no -i ' . $authFile . ' -4 -f -L  ' . $localPort . ':localhost:' . $remotePort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
 //        if ($verbose) {
 //            $cmd = $cmd . ' -v';
 //        }
