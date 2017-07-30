@@ -43,11 +43,9 @@ class SSHTunnel
 
     public function open(int $localPort, int $remotePort, bool $verbose = false)
     {
-        //   $oldErrorReporting = error_reporting(0);
-
-//        ob_start();
-
         $authFile = $this->copyAuthFileToTempDirectory();
+
+        //TODO: how to handle the host checking (MITM attack) because we skip the hostkeychecking?
 
         /**
          * Parameters:
@@ -63,13 +61,13 @@ class SSHTunnel
          *
          * -4 Forces connections using IPv4 addresses only.
          */
-//        $cmd = 'ssh -o StrictHostKeyChecking=no -i ' . $authFile . ' -4 -f -L  3307:localhost:3306 ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
-        $cmd = 'ssh -o StrictHostKeyChecking=no -i ' . $authFile . ' -4 -f -L  ' . $localPort . ':localhost:' . $remotePort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
+        $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -L  ' . $localPort . ':localhost:' . $remotePort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
 //        if ($verbose) {
 //            $cmd = $cmd . ' -v';
 //        }
 
         $returnVar = 1;
+
         $res = exec($cmd, $output, $returnVar);
 
         switch ($returnVar) {
@@ -84,21 +82,6 @@ class SSHTunnel
                 throw new \Exception('Unable to open SSH tunnel: unknown error');
                 break;
         }
-
-//        var_dump($output);
-//
-//        restore_error_handler();
-//        error_reporting($oldErrorReporting);
-        //TODO: workaround for sleep
-        // sleep(1);
-
-//        $out2 = ob_get_contents();
-//
-//        ob_end_clean();
-
-//        var_dump($res);
-//        var_dump($out2);
-        //echo $out2;
     }
 
 }
