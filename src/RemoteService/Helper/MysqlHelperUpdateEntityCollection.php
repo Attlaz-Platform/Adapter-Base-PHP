@@ -11,6 +11,7 @@ class MysqlHelperUpdateEntityCollection extends BasicCollection
 
     public function __construct(string $table)
     {
+        parent::__construct();
         $this->table = $table;
     }
 
@@ -22,7 +23,6 @@ class MysqlHelperUpdateEntityCollection extends BasicCollection
     public function addEntity(MysqlHelperUpdateEntity $entity)
     {
         return $this->addToCollection($entity);
-
     }
 
     public function current(): MysqlHelperUpdateEntity
