@@ -185,6 +185,11 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     public function update(MysqlHelperUpdateEntityCollection $updateEntries)
     {
         if ($updateEntries->count() === 0) {
+            if ($this->logger) {
+                $this->logger->warning('No entities to update');
+            }
+
+            return;
             throw new \Exception('No entities to update');
         }
 
