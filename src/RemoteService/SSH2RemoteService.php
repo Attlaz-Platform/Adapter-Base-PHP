@@ -1,11 +1,5 @@
 <?php
 declare(strict_types=1);
-/**
- * Created by IntelliJ IDEA.
- * User: stijn
- * Date: 16 Apr 18
- * Time: 00:23
- */
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
@@ -29,16 +23,36 @@ class SSH2RemoteService
         }
     }
 
-    public function execute(string $command)
+    public function execute(string $command, callable $outputCallback): string
     {
         $output = '';
-        $result = $this->client->exec($command, function ($x) use (&$output) {
-            $output .= $x;
+        $result = $this->client->exec($command, function ($line) use (&$output, $outputCallback) {
+            $line = $this->cleanLine($line);
+            if ($line !== '') {
+                $output .= $line;
+
+                if (\is_callable($outputCallback)) {
+                    $outputCallback($line);
+                }
+            }
         });
         if (!$result) {
             throw new \Exception('Unable to execute command');
         }
 
         return $output;
+    }
+
+    private function cleanLine(string $input): string
+    {
+        $input = addcslashes($input, "\0..\37!@\177..\377");
+        $input = \str_replace([
+            '\b',
+            '\n',
+        ], '', $input);
+
+        $input = trim($input);
+
+        return $input;
     }
 }
