@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use phpseclib\Crypt\RSA;
 use phpseclib\Net\SSH2;
 
 class SSH2RemoteService
@@ -19,7 +20,22 @@ class SSH2RemoteService
     {
         $success = $this->client->login($username, $password);
         if (!$success) {
-            throw new \Exception('Unable to authenticate');
+            throw new \Exception('Unable to authenticate (unknown reason)');
+        }
+    }
+
+    public function authenticateWithKeyFile(string $username, string $keyFilePath)
+    {
+        $key = new RSA();
+
+        if (!\file_exists($keyFilePath)) {
+            throw new \Exception('Unable to authenticate: key file does not exist');
+        }
+
+        $key->loadKey(\file_get_contents($keyFilePath));
+        $success = $this->client->login($username, $key);
+        if (!$success) {
+            throw new \Exception('Unable to authenticate (unknown reason)');
         }
     }
 
