@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService;
 
 use phpseclib\Crypt\RSA;
+use phpseclib\Net\SCP;
 use phpseclib\Net\SSH2;
 
 class SSH2RemoteService
@@ -39,7 +40,21 @@ class SSH2RemoteService
         }
     }
 
-    public function execute(string $command, callable $outputCallback): string
+    public function download(string $remoteFile, string $localFile): bool
+    {
+        $scp = new SCP($this->client);
+
+        return $scp->get($remoteFile, $localFile);
+    }
+
+    public function upload(string $localFile, string $remoteFile): bool
+    {
+        $scp = new SCP($this->client);
+
+        return $scp->put($remoteFile, $localFile, SCP::SOURCE_LOCAL_FILE);
+    }
+
+    public function execute(string $command, callable $outputCallback = null): string
     {
         $output = '';
         $result = $this->client->exec($command, function ($line) use (&$output, $outputCallback) {
@@ -47,7 +62,7 @@ class SSH2RemoteService
             if ($line !== '') {
                 $output .= $line;
 
-                if (\is_callable($outputCallback)) {
+                if (!is_null($outputCallback) && \is_callable($outputCallback)) {
                     $outputCallback($line);
                 }
             }
