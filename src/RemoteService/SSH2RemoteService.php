@@ -10,39 +10,98 @@ use phpseclib\Net\SSH2;
 
 class SSH2RemoteService
 {
-
+    /** @var SSH2 */
     private $client;
+
+    private $host;
+    private $port;
+    private $timeout;
+
+    private $connected = false;
+    private $lastCommand = null;
+
+    private $reconnectAfterSeconds = 5 * 60;
+
+    private $username;
+    private $password;
+    private $passwordIsKeyFile = false;
 
     public function __construct(string $host, int $port = 22, int $timeout = 10)
     {
-        $this->client = new SSH2($host, $port, $timeout);
+        define('NET_SSH2_CHANNEL_KEEP_ALIVE', 100);
+
+        $this->host = $host;
+        $this->port = $port;
+        $this->timeout = $timeout;
     }
 
     public function authenticate(string $username, string $password)
     {
-        $success = $this->client->login($username, $password);
-        if (!$success) {
-            throw new \Exception('Unable to authenticate (unknown reason)');
-        }
+        $this->username = $username;
+        $this->password = $password;
+        $this->passwordIsKeyFile = false;
     }
 
     public function authenticateWithKeyFile(string $username, string $keyFilePath)
     {
-        $key = new RSA();
-
         if (!\file_exists($keyFilePath)) {
             throw new \Exception('Unable to authenticate: key file does not exist');
         }
 
-        $key->loadKey(\file_get_contents($keyFilePath));
-        $success = $this->client->login($username, $key);
+        $this->username = $username;
+        $this->password = $keyFilePath;
+        $this->passwordIsKeyFile = true;
+    }
+
+    private function auth(): bool
+    {
+        $username = $this->username;
+        if ($this->passwordIsKeyFile) {
+            $password = new RSA();
+            $password->loadKey(\file_get_contents($this->password));
+        } else {
+            $password = $this->password;
+        }
+
+        $success = $this->client->login($username, $password);
         if (!$success) {
             throw new \Exception('Unable to authenticate (unknown reason)');
         }
+
+        return true;
+    }
+
+    private function connect(): bool
+    {
+        if ($this->connected) {
+            $secondsSinceLaste = gmdate('U') - $this->lastCommand;
+
+            if ($secondsSinceLaste > $this->reconnectAfterSeconds) {
+                //Reconnect
+                $this->connected = false;
+
+                if (!\is_null($this->client)) {
+                    $this->client->disconnect();
+                    $this->client = null;
+                }
+            }
+        }
+
+        if (!$this->connected) {
+            $this->client = new SSH2($this->host, $this->port, $this->timeout);
+
+            //TODO: check if credentials are provided
+            $this->connected = $this->auth();
+        }
+
+        $this->lastCommand = gmdate('U');
+
+        return $this->connected;
     }
 
     public function download(string $remoteFile, string $localFile): bool
     {
+        $this->connect();
         $scp = new SCP($this->client);
 
         return $scp->get($remoteFile, $localFile);
@@ -50,13 +109,22 @@ class SSH2RemoteService
 
     public function upload(string $localFile, string $remoteFile): bool
     {
+        $this->connect();
         $scp = new SCP($this->client);
 
         return $scp->put($remoteFile, $localFile, SCP::SOURCE_LOCAL_FILE);
     }
 
+    public function ping(): bool
+    {
+        $this->connect();
+
+        return $this->client->ping();
+    }
+
     public function execute(string $command, callable $outputCallback = null): string
     {
+        $this->connect();
         $output = '';
 
         $exception = null;
@@ -94,11 +162,12 @@ class SSH2RemoteService
 
     private function cleanLine(string $input): string
     {
+        //Remove colors
         $input = addcslashes($input, "\0..\37!@\177..\377");
         $input = \str_replace([
-            '\b',
+            //            '\b',
             '\n',
-        ], '', $input);
+        ], \PHP_EOL, $input);
 
         $input = trim($input);
 
