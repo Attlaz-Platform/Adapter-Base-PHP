@@ -10,7 +10,7 @@
   "require": {
     "php": ">=7.2.0",
     "psr/log": "^1.0",
-    "echron/datatypes": "^1.0.0",
+    "echron/datatypes": "^1.1.0",
     "echron/tools": "^1.0.0",
     "echron/io": "^1.0.0",
     "psr/simple-cache": "^1.0@dev",
