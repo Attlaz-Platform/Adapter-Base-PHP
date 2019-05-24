@@ -10,7 +10,6 @@ use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
 use Echron\DataTypes\BasicObject;
 use Echron\Tools\StringHelper;
 use Psr\Log\LoggerInterface;
-
 use Zend\Db\Adapter\Adapter;
 use Zend\Db\Adapter\Profiler\Profiler;
 
@@ -38,10 +37,17 @@ class SqlRemoteService extends BasicObject implements RemoteService
     private $sshTunnel;
 
     private $sshTunnelLocalPort;
+    private $sshTunnelLocalHost;
     private $sshTunnelRemotePort;
+    private $sshTunnelRemoteHost;
 
-    function __construct(string $database, string $username, string $password, string $host = 'localhost', int $port = 3306)
-    {
+    function __construct(
+        string $database,
+        string $username,
+        string $password,
+        string $host = 'localhost',
+        int $port = 3306
+    ) {
         $this->database = $database;
         $this->username = $username;
         $this->password = $password;
@@ -65,12 +71,18 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->connected;
     }
 
-    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = 3307)
+    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null)
     {
+        if (\is_null($port)) {
+            $port = rand(3307, 3400);
+        }
+
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
 
         $this->sshTunnelLocalPort = $port;
+        $this->sshTunnelLocalHost = '127.0.0.1';
         $this->sshTunnelRemotePort = $this->port;
+        $this->sshTunnelRemoteHost = $this->host;
     }
 
     /**
@@ -106,16 +118,13 @@ class SqlRemoteService extends BasicObject implements RemoteService
                               ->getConnection()
                               ->disconnect();
             }
-
         }
         //TODO: when using a SSH tunnel, test if the tunnel is still open
 
         if (!$this->connected) {
-
-
             try {
                 if (!\is_null($this->sshTunnel)) {
-                    $this->sshTunnel->open($this->sshTunnelLocalPort, $this->sshTunnelRemotePort);
+                    $this->sshTunnel->open($this->sshTunnelLocalPort, $this->sshTunnelRemoteHost, $this->sshTunnelRemotePort);
                 }
 
                 $cnf = [
@@ -128,9 +137,14 @@ class SqlRemoteService extends BasicObject implements RemoteService
                     'charset'  => 'utf8',
                 ];
 
+                var_dump($this->sshTunnelLocalHost);
+                var_dump($this->sshTunnelRemoteHost);
                 if (!\is_null($this->sshTunnel)) {
                     $cnf['port'] = $this->sshTunnelLocalPort;
+                    $cnf['hostname'] = $this->sshTunnelLocalHost;
                 }
+                //                var_dump($cnf);
+                //                die('--');
 
                 $this->_client = new Adapter($cnf);
                 $this->_client->getDriver()
@@ -146,9 +160,10 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 $this->connected = true;
             } catch (\Exception $ex) {
                 $this->connected = false;
-                throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`');
-            }
 
+                echo $ex->getMessage();
+                throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', 0, $ex);
+            }
         }
         $this->lastQuery = gmdate('U');
 
@@ -285,6 +300,5 @@ class SqlRemoteService extends BasicObject implements RemoteService
         if ($this->_helper) {
             $this->_helper->setLogger($logger);
         }
-
     }
 }
