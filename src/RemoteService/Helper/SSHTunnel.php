@@ -2,6 +2,7 @@
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
+use Echron\Tools\FileSystem;
 use Echron\Tools\StringHelper;
 
 class SSHTunnel
@@ -17,6 +18,9 @@ class SSHTunnel
 
     private function copyAuthFileToTempDirectory(): string
     {
+        if (!\file_exists($this->authFile)) {
+            throw new \Exception('Unable to authenticate: auth file does not exist');
+        }
         //TODO: this is not secure!!!
         $tmpDir = $this->getTempDir();
 
@@ -33,7 +37,7 @@ class SSHTunnel
         $rand = StringHelper::generateGuid();
         $tmpDir = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . $rand;
         if (!\is_dir($tmpDir)) {
-            mkdir($tmpDir);
+            FileSystem::createDir($tmpDir);
 
             return $tmpDir;
         }
@@ -41,7 +45,7 @@ class SSHTunnel
         return $this->getTempDir();
     }
 
-    public function open(int $localPort, int $remotePort, bool $verbose = false)
+    public function open(int $localPort, string $remoteHost, int $remotePort, bool $verbose = false)
     {
         $authFile = $this->copyAuthFileToTempDirectory();
 
@@ -61,10 +65,15 @@ class SSHTunnel
          *
          * -4 Forces connections using IPv4 addresses only.
          */
-        $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -L  ' . $localPort . ':localhost:' . $remotePort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
-//        if ($verbose) {
-//            $cmd = $cmd . ' -v';
-//        }
+        //Local forwarding (ssh -L local_port:remote_address:remote_port username@server.com)
+        $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -L  ' . $localPort . ':' . $remoteHost . ':' . $remotePort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
+        //Remote forwarding (ssh -R remote_port:local_address:local_port username@server.com)
+        // $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -R  ' . $remotePort .
+        // ':10.5.4.248:' . $localPort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
+        //        if ($verbose) {
+        // $cmd = $cmd . ' -v';
+        //
+       // echo 'CMD: ' . $cmd . \PHP_EOL;
 
         $returnVar = 1;
 
@@ -72,6 +81,7 @@ class SSHTunnel
 
         switch ($returnVar) {
             case 0:
+
                 //Tunnel is open!
                 break;
             case 255:

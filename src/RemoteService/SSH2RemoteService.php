@@ -25,6 +25,7 @@ class SSH2RemoteService
     private $username;
     private $password;
     private $passwordIsKeyFile = false;
+    private $keyFilePassPhrase = null;
 
     public function __construct(string $host, int $port = 22, int $timeout = 10)
     {
@@ -42,7 +43,7 @@ class SSH2RemoteService
         $this->passwordIsKeyFile = false;
     }
 
-    public function authenticateWithKeyFile(string $username, string $keyFilePath)
+    public function authenticateWithKeyFile(string $username, string $keyFilePath, string $passphrase = null)
     {
         if (!\file_exists($keyFilePath)) {
             throw new \Exception('Unable to authenticate: key file does not exist');
@@ -51,6 +52,7 @@ class SSH2RemoteService
         $this->username = $username;
         $this->password = $keyFilePath;
         $this->passwordIsKeyFile = true;
+        $this->keyFilePassPhrase = $passphrase;
     }
 
     private function auth(): bool
@@ -58,6 +60,9 @@ class SSH2RemoteService
         $username = $this->username;
         if ($this->passwordIsKeyFile) {
             $password = new RSA();
+            if (!\is_null($this->keyFilePassPhrase)) {
+                $password->setPassword($this->keyFilePassPhrase);
+            }
             $password->loadKey(\file_get_contents($this->password));
         } else {
             $password = $this->password;
