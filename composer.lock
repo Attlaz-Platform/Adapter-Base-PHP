@@ -4,20 +4,20 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "763744867bcae774ce310e0d93e28c64",
+    "content-hash": "bfb414a523445fd72a78b58a8f3140be",
     "packages": [
         {
             "name": "echron/datatypes",
-            "version": "1.2.0",
+            "version": "1.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Echron/DataTypes.git",
-                "reference": "f1a125eb9211d191c3085daebb0a10612f208301"
+                "reference": "4afc9f3b93f6610bc23b66f98a2dd482123f429c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Echron/DataTypes/zipball/f1a125eb9211d191c3085daebb0a10612f208301",
-                "reference": "f1a125eb9211d191c3085daebb0a10612f208301",
+                "url": "https://api.github.com/repos/Echron/DataTypes/zipball/4afc9f3b93f6610bc23b66f98a2dd482123f429c",
+                "reference": "4afc9f3b93f6610bc23b66f98a2dd482123f429c",
                 "shasum": ""
             },
             "require": {
@@ -45,7 +45,7 @@
             ],
             "description": "Extra basic datatypes and helper classes",
             "homepage": "https://github.com/echron/datatypes",
-            "time": "2019-09-19T09:09:12+00:00"
+            "time": "2019-09-19T18:44:58+00:00"
         },
         {
             "name": "echron/io",
