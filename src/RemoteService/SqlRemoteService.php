@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService;
 
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
+use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
 use Attlaz\Adapter\Base\RemoteService\Helper\SqlRemoteServiceHelper;
 use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
@@ -11,6 +12,7 @@ use Echron\DataTypes\BasicObject;
 use Echron\Tools\StringHelper;
 use Psr\Log\LoggerInterface;
 use Zend\Db\Adapter\Adapter;
+use Zend\Db\Adapter\Exception\RuntimeException;
 use Zend\Db\Adapter\Profiler\Profiler;
 
 class SqlRemoteService extends BasicObject implements RemoteService
@@ -96,10 +98,30 @@ class SqlRemoteService extends BasicObject implements RemoteService
     {
         $this->connect();
 
-        //
+        try {
         $queryResult = $this->_helper->query($query, $bind);
 
         return $this->_formatResult($queryResult);
+        } catch (RuntimeException $ex) {
+            if ($ex->getMessage() === 'MySQL server has gone away') {
+                $this->logger->warning('MySQL server has gone away: closing connection & connecting again');
+                //Reconnect & execute query (should we wait a second before reconnecting?
+                $this->disconnect();
+                //TODO: keep track of retries so we don't get into an infinit loop when we are unable to connect to
+                // the server
+                //TODO: should we reconnect immediately or wait a second
+                return $this->query($query, $bind);
+            } else {
+                $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
+                throw $ex;
+            }
+        }
+    }
+
+    private function disconnect(): void
+    {
+        $this->connected = false;
+        //  $this->sshTunnel->close();
     }
 
     public function connect(): bool
@@ -241,6 +263,14 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->connect();
         //
         $queryResult = $this->_helper->update($entries);
+
+        return $this->_formatResult($queryResult);
+    }
+
+    public function remove(MysqlHelperRemoveEntityCollection $entries)
+    {
+        $this->connect();
+        $queryResult = $this->_helper->remove($entries);
 
         return $this->_formatResult($queryResult);
     }

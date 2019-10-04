@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
+use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
+use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Echron\Tools\VarHelper;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
@@ -182,9 +184,64 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return $values;
     }
 
+    public function remove(MysqlHelperRemoveEntityCollection $removeEntries)
+    {
+        if (count($removeEntries) === 0) {
+            if ($this->logger) {
+                $this->logger->warning('No entities to remove');
+            }
+
+            return;
+            throw new \Exception('No entities to remove');
+        }
+
+        $chunkSize = 10000;
+
+        $arrEntries = [];
+        foreach ($removeEntries as $entry) {
+            $arrEntries[] = $entry;
+        }
+
+        $arrEntriesChunks = array_chunk($arrEntries, $chunkSize);
+        $chunkIndex = 0;
+        /** @var MysqlHelperRemoveEntity[] $entries */
+        foreach ($arrEntriesChunks as $entries) {
+            $fields = $removeEntries->getFields();
+            $fields = $this->quoteIdentifiers($fields);
+
+            $whereFields = '(' . \implode(',', $fields) . ')';
+
+            $queryParts = [];
+            foreach ($entries as $entry) {
+                $fieldValues = $entry->getFieldValues();
+
+                $fieldValues = $this->quoteValues($fieldValues);
+
+                $queryParts[] = '(' . \implode(',', $fieldValues) . ')';
+            }
+
+            $query = 'DELETE FROM `catalog_product_website` WHERE ' . $whereFields . ' IN(' . implode(', ', $queryParts) . ');';
+
+            $this->_debugQuery($query);
+            $statement = $this->_connection->createStatement($query);
+            $result = null;
+            try {
+                //TODO: do something with the result
+                $result = $statement->execute();
+
+            } catch (\Exception $ex) {
+                $this->_debugQuery($query);
+
+                throw $ex;
+            }
+
+
+        }
+    }
+
     public function update(MysqlHelperUpdateEntityCollection $updateEntries)
     {
-        if ($updateEntries->count() === 0) {
+        if (count($updateEntries) === 0) {
             if ($this->logger) {
                 $this->logger->warning('No entities to update');
             }
