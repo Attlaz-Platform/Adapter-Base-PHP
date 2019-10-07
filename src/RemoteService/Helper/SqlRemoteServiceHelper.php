@@ -220,7 +220,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 $queryParts[] = '(' . \implode(',', $fieldValues) . ')';
             }
 
-            $query = 'DELETE FROM `catalog_product_website` WHERE ' . $whereFields . ' IN(' . implode(', ', $queryParts) . ');';
+            $query = 'DELETE FROM `' . $removeEntries->getTable() . '` WHERE ' . $whereFields . ' IN(' . implode(', ', $queryParts) . ');';
 
             $this->_debugQuery($query);
             $statement = $this->_connection->createStatement($query);
