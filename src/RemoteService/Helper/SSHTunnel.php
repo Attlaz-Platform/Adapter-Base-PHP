@@ -19,7 +19,7 @@ class SSHTunnel
     private function copyAuthFileToTempDirectory(): string
     {
         if (!\file_exists($this->authFile)) {
-            throw new \Exception('Unable to authenticate: auth file does not exist');
+            throw new \Exception('Unable to authenticate: auth file "'.$this->authFile.'" does not exist');
         }
         //TODO: this is not secure!!!
         $tmpDir = $this->getTempDir();

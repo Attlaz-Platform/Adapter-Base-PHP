@@ -147,7 +147,15 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $values[] = '(' . implode(',', $q) . ')';
         }
         $strValues = implode(',', $values);
-        $query = 'INSERT INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';//'' '.$table.'  ('.$strFields.') VALUES '.$strValues.';';
+        $addIgnoreFlag = false;
+        if ($addIgnoreFlag) {
+            $query = 'INSERT INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
+        } else {
+            $query = 'INSERT IGNORE INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
+        }
+
+        //''
+        // '.$table.'  ('.$strFields.') VALUES '.$strValues.';';
 
         $this->_debugQuery($query);
         $statement = $this->_connection->createStatement($query);
@@ -155,7 +163,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             return $statement->execute();
         } catch (\Exception $ex) {
             if ($this->logger) {
-                $this->logger->error('Unable to insert: ' . $ex->getMessage());
+                $this->logger->error('Unable to insert into table ' . $table . ': ' . $ex->getMessage());
             }
             $this->_debugQuery($query);
             throw $ex;

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 use Echron\DataTypes\BasicObject;
+use Echron\Tools\VarHelper;
 
 class MysqlHelperUpdateEntity extends BasicObject
 {
@@ -12,6 +13,10 @@ class MysqlHelperUpdateEntity extends BasicObject
 
     public function setKey(string $field, $value)
     {
+        if(!\is_string($value) && !\is_int($value) && !\is_float($value))
+        {
+            throw new \Exception('Unable to set key: must be string or int|float, ' . VarHelper::getType($value) . ' given');
+        }
         $this->keys[$field] = $value;
     }
 
@@ -31,6 +36,9 @@ class MysqlHelperUpdateEntity extends BasicObject
 
     public function setData(string $field, $value)
     {
+        if (\is_object($value)) {
+            throw new \Exception('Unable to set data: cannot be object, ' . VarHelper::getType($value) . ' given');
+        }
         $this->data[$field] = $value;
     }
 
