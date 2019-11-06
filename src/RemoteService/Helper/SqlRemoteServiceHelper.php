@@ -313,7 +313,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                         }
                         $query .= ' WHEN ' . implode(' AND ', $delimiters) . ' THEN ' . $quotedValue . ' ' . PHP_EOL;
                     } else {
-                        throw new \Exception('Unable to build query, field `' . $dataField . '` not found in entry');
+                        throw new \Exception('Unable to build update query, field `' . $dataField . '` not found in entry');
                     }
                 }
                 $query .= 'ELSE ' . $quotedDataField . '  END ';

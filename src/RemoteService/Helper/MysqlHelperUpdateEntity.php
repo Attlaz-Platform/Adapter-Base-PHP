@@ -44,7 +44,7 @@ class MysqlHelperUpdateEntity extends BasicObject
 
     public function getData(string $field)
     {
-        if (isset($this->data[$field])) {
+        if (\key_exists($field, $this->data)) {
             return $this->data[$field];
         }
 
