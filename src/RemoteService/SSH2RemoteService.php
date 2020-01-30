@@ -4,9 +4,10 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService;
 
 use Echron\Tools\ExceptionHelper;
-use phpseclib\Crypt\RSA;
-use phpseclib\Net\SCP;
-use phpseclib\Net\SSH2;
+
+use phpseclib3\Crypt\RSA;
+use phpseclib3\Net\SFTP;
+use phpseclib3\Net\SSH2;
 
 class SSH2RemoteService
 {
@@ -46,7 +47,7 @@ class SSH2RemoteService
     public function authenticateWithKeyFile(string $username, string $keyFilePath, string $passphrase = null)
     {
         if (!\file_exists($keyFilePath)) {
-            throw new \Exception('Unable to authenticate: key file does not exist');
+            throw new \Exception('Unable to authenticate: key file "' . $keyFilePath . '" does not exist');
         }
 
         $this->username = $username;
@@ -58,12 +59,17 @@ class SSH2RemoteService
     private function auth(): bool
     {
         $username = $this->username;
+
+        $password = null;
         if ($this->passwordIsKeyFile) {
-            $password = new RSA();
+
             if (!\is_null($this->keyFilePassPhrase)) {
-                $password->setPassword($this->keyFilePassPhrase);
+                $password = RSA::load(\file_get_contents($this->password),$this->keyFilePassPhrase);
             }
-            $password->loadKey(\file_get_contents($this->password));
+            else{
+                $password = RSA::load(\file_get_contents($this->password));
+            }
+
         } else {
             $password = $this->password;
         }
@@ -107,7 +113,8 @@ class SSH2RemoteService
     public function download(string $remoteFile, string $localFile): bool
     {
         $this->connect();
-        $scp = new SCP($this->client);
+        $scp = new SFTP($this->client);
+
 
         return $scp->get($remoteFile, $localFile);
     }
@@ -115,9 +122,9 @@ class SSH2RemoteService
     public function upload(string $localFile, string $remoteFile): bool
     {
         $this->connect();
-        $scp = new SCP($this->client);
+        $scp = new SFTP($this->client);
 
-        return $scp->put($remoteFile, $localFile, SCP::SOURCE_LOCAL_FILE);
+        return $scp->put($remoteFile, $localFile, SFTP::SOURCE_LOCAL_FILE);
     }
 
     public function ping(): bool
@@ -127,10 +134,10 @@ class SSH2RemoteService
         return $this->client->ping();
     }
 
-    public function execute(string $command, callable $outputCallback = null): string
+    public function execute(string $command, callable $outputCallback = null, string $lineSeparator = ''): string
     {
         $this->connect();
-        $output = '';
+        $output = [];
 
         $exception = null;
         $old = error_reporting(0);
@@ -139,7 +146,7 @@ class SSH2RemoteService
             $result = $this->client->exec($command, function ($line) use (&$output, $outputCallback) {
                 $line = $this->cleanLine($line);
                 if ($line !== '') {
-                    $output .= $line;
+                    $output[] = $line;
 
                     if (!is_null($outputCallback) && \is_callable($outputCallback)) {
                         $outputCallback($line);
@@ -162,7 +169,7 @@ class SSH2RemoteService
             throw  $exception;
         }
 
-        return $output;
+        return \implode($lineSeparator, $output);
     }
 
     private function cleanLine(string $input): string

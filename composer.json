@@ -12,7 +12,7 @@
     "psr/log": "^1.1",
     "echron/datatypes": "^1.2.0",
     "echron/tools": "^1.1",
-    "echron/io": "^1.1.0",
+    "echron/io": "^1.2.0",
     "zendframework/zend-db": "^2.10"
   },
   "require-dev": {
