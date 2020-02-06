@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService;
 
 use Echron\Tools\ExceptionHelper;
-
 use phpseclib3\Crypt\RSA;
 use phpseclib3\Net\SFTP;
 use phpseclib3\Net\SSH2;
@@ -62,14 +61,11 @@ class SSH2RemoteService
 
         $password = null;
         if ($this->passwordIsKeyFile) {
-
             if (!\is_null($this->keyFilePassPhrase)) {
-                $password = RSA::load(\file_get_contents($this->password),$this->keyFilePassPhrase);
-            }
-            else{
+                $password = RSA::load(\file_get_contents($this->password), $this->keyFilePassPhrase);
+            } else {
                 $password = RSA::load(\file_get_contents($this->password));
             }
-
         } else {
             $password = $this->password;
         }
@@ -115,7 +111,6 @@ class SSH2RemoteService
         $this->connect();
         $scp = new SFTP($this->client);
 
-
         return $scp->get($remoteFile, $localFile);
     }
 
@@ -134,14 +129,22 @@ class SSH2RemoteService
         return $this->client->ping();
     }
 
-    public function execute(string $command, callable $outputCallback = null, string $lineSeparator = ''): string
-    {
+    public function execute(
+        string $command,
+        callable $outputCallback = null,
+        string $lineSeparator = '',
+        bool $pty = false
+    ): string {
         $this->connect();
         $output = [];
 
         $exception = null;
         $old = error_reporting(0);
 
+        if ($pty) {
+            //   $this->client->disablePTY();
+            $this->client->enablePTY();
+        }
         try {
             $result = $this->client->exec($command, function ($line) use (&$output, $outputCallback) {
                 $line = $this->cleanLine($line);
@@ -163,6 +166,12 @@ class SSH2RemoteService
         } catch (\Throwable $ex) {
             $exception = $ex;
         }
+        if ($pty) {
+            $this->client->disablePTY();
+        }
+
+        //        \var_dump($this->client->getLog());
+        //        \var_dump($this->client->getLastError());
         error_reporting($old);
 
         if (!\is_null($exception)) {
