@@ -29,7 +29,9 @@ class SSH2RemoteService
 
     public function __construct(string $host, int $port = 22, int $timeout = 10)
     {
-        define('NET_SSH2_CHANNEL_KEEP_ALIVE', 100);
+        if (!\defined('NET_SSH2_CHANNEL_KEEP_ALIVE')) {
+            \define('NET_SSH2_CHANNEL_KEEP_ALIVE', 100);
+        }
 
         $this->host = $host;
         $this->port = $port;
