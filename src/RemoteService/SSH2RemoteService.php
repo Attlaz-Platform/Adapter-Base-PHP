@@ -11,7 +11,9 @@ use phpseclib3\Net\SSH2;
 class SSH2RemoteService
 {
     /** @var SSH2 */
-    private $client;
+    private $sshClient;
+    /** @var SFTP */
+    private $sftpClient;
 
     private $host;
     private $port;
@@ -72,10 +74,12 @@ class SSH2RemoteService
             $password = $this->password;
         }
 
-        $success = $this->client->login($username, $password);
+        $success = $this->sshClient->login($username, $password);
         if (!$success) {
             throw new \Exception('Unable to authenticate (unknown reason)');
         }
+
+        $this->sftpClient->login($username, $password);
 
         return true;
     }
@@ -87,18 +91,13 @@ class SSH2RemoteService
 
             if ($secondsSinceLaste > $this->reconnectAfterSeconds) {
                 //Reconnect
-                $this->connected = false;
-
-                if (!\is_null($this->client)) {
-                    $this->client->disconnect();
-                    $this->client = null;
-                }
+                $this->disconnect();
             }
         }
 
         if (!$this->connected) {
-            $this->client = new SSH2($this->host, $this->port, $this->timeout);
-
+            $this->sshClient = new SSH2($this->host, $this->port, $this->timeout);
+            $this->sftpClient = new SFTP($this->host, $this->port, $this->timeout);
             //TODO: check if credentials are provided
             $this->connected = $this->auth();
         }
@@ -108,27 +107,44 @@ class SSH2RemoteService
         return $this->connected;
     }
 
+    private function disconnect(): void
+    {
+        $this->connected = false;
+
+        if (!\is_null($this->sshClient)) {
+            $this->sshClient->disconnect();
+            $this->sshClient = null;
+        }
+
+        if (!\is_null($this->sftpClient)) {
+            $this->sftpClient->disconnect();
+            $this->sftpClient = null;
+        }
+    }
+
     public function download(string $remoteFile, string $localFile): bool
     {
         $this->connect();
-        $scp = new SFTP($this->client);
+        $downloaded = $this->sftpClient->get($remoteFile, $localFile);
+        if (!$downloaded) {
+            \var_dump($this->sftpClient->getLastError());
+        }
 
-        return $scp->get($remoteFile, $localFile);
+        return $downloaded;
     }
 
     public function upload(string $localFile, string $remoteFile): bool
     {
         $this->connect();
-        $scp = new SFTP($this->client);
 
-        return $scp->put($remoteFile, $localFile, SFTP::SOURCE_LOCAL_FILE);
+        return $this->sftpClient->put($remoteFile, $localFile, SFTP::SOURCE_LOCAL_FILE);
     }
 
     public function ping(): bool
     {
         $this->connect();
 
-        return $this->client->ping();
+        return $this->sshClient->ping();
     }
 
     public function execute(
@@ -145,10 +161,10 @@ class SSH2RemoteService
 
         if ($pty) {
             //   $this->client->disablePTY();
-            $this->client->enablePTY();
+            $this->sshClient->enablePTY();
         }
         try {
-            $result = $this->client->exec($command, function ($line) use (&$output, $outputCallback) {
+            $result = $this->sshClient->exec($command, function ($line) use (&$output, $outputCallback) {
                 $line = $this->cleanLine($line);
                 if ($line !== '') {
                     $output[] = $line;
@@ -169,7 +185,7 @@ class SSH2RemoteService
             $exception = $ex;
         }
         if ($pty) {
-            $this->client->disablePTY();
+            $this->sshClient->disablePTY();
         }
 
         //        \var_dump($this->client->getLog());
