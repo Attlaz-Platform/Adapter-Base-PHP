@@ -10,10 +10,10 @@ use Attlaz\Adapter\Base\RemoteService\Helper\SqlRemoteServiceHelper;
 use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
 use Echron\DataTypes\BasicObject;
 use Echron\Tools\StringHelper;
+use Laminas\Db\Adapter\Adapter;
+use Laminas\Db\Adapter\Exception\RuntimeException;
+use Laminas\Db\Adapter\Profiler\Profiler;
 use Psr\Log\LoggerInterface;
-use Zend\Db\Adapter\Adapter;
-use Zend\Db\Adapter\Exception\RuntimeException;
-use Zend\Db\Adapter\Profiler\Profiler;
 
 class SqlRemoteService extends BasicObject implements RemoteService
 {
@@ -99,9 +99,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->connect();
 
         try {
-        $queryResult = $this->_helper->query($query, $bind);
+            $queryResult = $this->_helper->query($query, $bind);
 
-        return $this->_formatResult($queryResult);
+            return $this->_formatResult($queryResult);
         } catch (RuntimeException $ex) {
             if ($ex->getMessage() === 'MySQL server has gone away') {
                 $this->logger->warning('MySQL server has gone away: closing connection & connecting again');
@@ -199,7 +199,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         if (is_array($mysqlResult)) {
             $data = $mysqlResult;
         } else {
-            if ($mysqlResult instanceof \Zend\Db\Adapter\Driver\Mysqli\Result) {
+            if ($mysqlResult instanceof \Laminas\Db\Adapter\Driver\Mysqli\Result) {
                 $affectedRows = $mysqlResult->getAffectedRows();
                 if ($mysqlResult->isQueryResult()) {
                     foreach ($mysqlResult as $resultItem) {
