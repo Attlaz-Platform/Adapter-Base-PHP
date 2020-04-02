@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "140a8c1f7052bd1dc306340d924dbb47",
+    "content-hash": "30cf90a7a0e4ba336e13dc16a2ddcad7",
     "packages": [
         {
             "name": "echron/datatypes",
@@ -49,17 +49,17 @@
         },
         {
             "name": "echron/io",
-            "version": "1.2.1",
+            "version": "dev-develop",
             "source": {
                 "type": "git",
                 "url": "git@bitbucket.org:Echron/io.git",
-                "reference": "41a0aef4c899a76043b46de151bda7dd82c71003"
+                "reference": "b7bb3b96eef421889f3880107c73b5da472ccfe1"
             },
             "dist": {
                 "type": "tar",
-                "url": "https://packagist.echron.be/dist/echron/io/echron-io-1.2.1-018aa8.tar",
-                "reference": "41a0aef4c899a76043b46de151bda7dd82c71003",
-                "shasum": "dc19a64e2e9b9e3a58ffad8014439185cc6e73c7"
+                "url": "https://packagist.echron.be/dist/echron/io/echron-io-dev-develop-d03312.tar",
+                "reference": "b7bb3b96eef421889f3880107c73b5da472ccfe1",
+                "shasum": "c5fe76299481ca34f8fbf0bba54ceb756796d79b"
             },
             "require": {
                 "echron/datatypes": "^1.2.0",
@@ -98,7 +98,7 @@
             ],
             "description": "IO library for PHP",
             "homepage": "https://github.com/echron/io",
-            "time": "2020-02-24T09:54:01+00:00"
+            "time": "2020-04-02T15:17:00+00:00"
         },
         {
             "name": "echron/tools",
@@ -336,12 +336,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/laminas/laminas-db.git",
-                "reference": "644cf0f7b38bd110b1f6ab484de3d5077ce0bb0f"
+                "reference": "13869f60b90665147f497d4fa17141208b0b48c1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laminas/laminas-db/zipball/644cf0f7b38bd110b1f6ab484de3d5077ce0bb0f",
-                "reference": "644cf0f7b38bd110b1f6ab484de3d5077ce0bb0f",
+                "url": "https://api.github.com/repos/laminas/laminas-db/zipball/13869f60b90665147f497d4fa17141208b0b48c1",
+                "reference": "13869f60b90665147f497d4fa17141208b0b48c1",
                 "shasum": ""
             },
             "require": {
@@ -350,7 +350,7 @@
                 "php": "^5.6 || ^7.0"
             },
             "replace": {
-                "zendframework/zend-db": "self.version"
+                "zendframework/zend-db": "^2.11.0"
             },
             "require-dev": {
                 "laminas/laminas-coding-standard": "~1.0.0",
@@ -390,7 +390,7 @@
                 "db",
                 "laminas"
             ],
-            "time": "2020-03-28T08:50:38+00:00"
+            "time": "2020-03-29T12:12:21+00:00"
         },
         {
             "name": "laminas/laminas-stdlib",
@@ -398,12 +398,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/laminas/laminas-stdlib.git",
-                "reference": "6d81ad8f1a28a860d797491350cd9d40d3496425"
+                "reference": "89ff99fa2ac9fb20c87ab988ea81e2e81c370df0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laminas/laminas-stdlib/zipball/6d81ad8f1a28a860d797491350cd9d40d3496425",
-                "reference": "6d81ad8f1a28a860d797491350cd9d40d3496425",
+                "url": "https://api.github.com/repos/laminas/laminas-stdlib/zipball/89ff99fa2ac9fb20c87ab988ea81e2e81c370df0",
+                "reference": "89ff99fa2ac9fb20c87ab988ea81e2e81c370df0",
                 "shasum": ""
             },
             "require": {
@@ -411,7 +411,7 @@
                 "php": "^5.6 || ^7.0"
             },
             "replace": {
-                "zendframework/zend-stdlib": "self.version"
+                "zendframework/zend-stdlib": "^3.2.1"
             },
             "require-dev": {
                 "laminas/laminas-coding-standard": "~1.0.0",
@@ -440,7 +440,7 @@
                 "laminas",
                 "stdlib"
             ],
-            "time": "2020-03-28T09:03:32+00:00"
+            "time": "2020-03-29T11:32:45+00:00"
         },
         {
             "name": "laminas/laminas-zendframework-bridge",
@@ -696,12 +696,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpseclib/phpseclib.git",
-                "reference": "fa4ab86913ae159f6df16d965e7fbd371460da7f"
+                "reference": "542bb6cca1dc6025ca4a1a1c75c90f7e2aa68d4c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/fa4ab86913ae159f6df16d965e7fbd371460da7f",
-                "reference": "fa4ab86913ae159f6df16d965e7fbd371460da7f",
+                "url": "https://api.github.com/repos/phpseclib/phpseclib/zipball/542bb6cca1dc6025ca4a1a1c75c90f7e2aa68d4c",
+                "reference": "542bb6cca1dc6025ca4a1a1c75c90f7e2aa68d4c",
                 "shasum": ""
             },
             "require": {
@@ -782,7 +782,7 @@
                 "x.509",
                 "x509"
             ],
-            "time": "2020-03-13T04:15:48+00:00"
+            "time": "2020-03-30T12:36:43+00:00"
         },
         {
             "name": "psr/http-message",
@@ -1013,25 +1013,25 @@
         },
         {
             "name": "bramus/monolog-colored-line-formatter",
-            "version": "2.0.3",
+            "version": "3.0.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bramus/monolog-colored-line-formatter.git",
-                "reference": "6bff15eee00afe2690642535b0f1541f10852c2b"
+                "reference": "d2c3197b7ea0fffa83e2030ea834aec24662071c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bramus/monolog-colored-line-formatter/zipball/6bff15eee00afe2690642535b0f1541f10852c2b",
-                "reference": "6bff15eee00afe2690642535b0f1541f10852c2b",
+                "url": "https://api.github.com/repos/bramus/monolog-colored-line-formatter/zipball/d2c3197b7ea0fffa83e2030ea834aec24662071c",
+                "reference": "d2c3197b7ea0fffa83e2030ea834aec24662071c",
                 "shasum": ""
             },
             "require": {
-                "bramus/ansi-php": "~3.0",
-                "php": ">=5.4.0"
+                "bramus/ansi-php": "^3.0.3",
+                "php": "^7.2"
             },
             "require-dev": {
-                "monolog/monolog": "~1.0",
-                "phpunit/phpunit": "~4.0"
+                "monolog/monolog": "~2.0",
+                "phpunit/phpunit": "~7.0"
             },
             "type": "library",
             "autoload": {
@@ -1051,7 +1051,7 @@
                 }
             ],
             "description": "Colored Line Formatter for Monolog",
-            "time": "2015-01-07T22:12:35+00:00"
+            "time": "2019-12-09T10:51:42+00:00"
         },
         {
             "name": "doctrine/instantiator",
@@ -1111,21 +1111,21 @@
         },
         {
             "name": "monolog/monolog",
-            "version": "1.x-dev",
+            "version": "dev-master",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Seldaek/monolog.git",
-                "reference": "5c670ec3d2cebcc3c20f014f5b8fe2087e434a60"
+                "reference": "bec314a9c14ce8a40650cf13923f5941ef1bfe0a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Seldaek/monolog/zipball/5c670ec3d2cebcc3c20f014f5b8fe2087e434a60",
-                "reference": "5c670ec3d2cebcc3c20f014f5b8fe2087e434a60",
+                "url": "https://api.github.com/repos/Seldaek/monolog/zipball/bec314a9c14ce8a40650cf13923f5941ef1bfe0a",
+                "reference": "bec314a9c14ce8a40650cf13923f5941ef1bfe0a",
                 "shasum": ""
             },
             "require": {
-                "php": ">=5.3.0",
-                "psr/log": "~1.0"
+                "php": "^7.2",
+                "psr/log": "^1.0.1"
             },
             "provide": {
                 "psr/log-implementation": "1.0.0"
@@ -1133,33 +1133,36 @@
             "require-dev": {
                 "aws/aws-sdk-php": "^2.4.9 || ^3.0",
                 "doctrine/couchdb": "~1.0@dev",
-                "graylog2/gelf-php": "~1.0",
-                "jakub-onderka/php-parallel-lint": "0.9",
+                "elasticsearch/elasticsearch": "^6.0",
+                "graylog2/gelf-php": "^1.4.2",
+                "jakub-onderka/php-parallel-lint": "^0.9",
                 "php-amqplib/php-amqplib": "~2.4",
                 "php-console/php-console": "^3.1.3",
-                "phpunit/phpunit": "~4.5",
-                "phpunit/phpunit-mock-objects": "2.3.0",
+                "phpspec/prophecy": "^1.6.1",
+                "phpunit/phpunit": "^8.3",
+                "predis/predis": "^1.1",
+                "rollbar/rollbar": "^1.3",
                 "ruflin/elastica": ">=0.90 <3.0",
-                "sentry/sentry": "^0.13",
                 "swiftmailer/swiftmailer": "^5.3|^6.0"
             },
             "suggest": {
                 "aws/aws-sdk-php": "Allow sending log messages to AWS services like DynamoDB",
                 "doctrine/couchdb": "Allow sending log messages to a CouchDB server",
+                "elasticsearch/elasticsearch": "Allow sending log messages to an Elasticsearch server via official client",
                 "ext-amqp": "Allow sending log messages to an AMQP server (1.0+ required)",
-                "ext-mongo": "Allow sending log messages to a MongoDB server",
+                "ext-mbstring": "Allow to work properly with unicode symbols",
+                "ext-mongodb": "Allow sending log messages to a MongoDB server (via driver)",
                 "graylog2/gelf-php": "Allow sending log messages to a GrayLog2 server",
-                "mongodb/mongodb": "Allow sending log messages to a MongoDB server via PHP Driver",
+                "mongodb/mongodb": "Allow sending log messages to a MongoDB server (via library)",
                 "php-amqplib/php-amqplib": "Allow sending log messages to an AMQP server using php-amqplib",
                 "php-console/php-console": "Allow sending log messages to Google Chrome",
                 "rollbar/rollbar": "Allow sending log messages to Rollbar",
-                "ruflin/elastica": "Allow sending log messages to an Elastic Search server",
-                "sentry/sentry": "Allow sending log messages to a Sentry server"
+                "ruflin/elastica": "Allow sending log messages to an Elastic Search server"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "2.0.x-dev"
+                    "dev-master": "2.x-dev"
                 }
             },
             "autoload": {
@@ -1185,7 +1188,7 @@
                 "logging",
                 "psr-3"
             ],
-            "time": "2020-03-13T16:46:09+00:00"
+            "time": "2020-02-19T14:44:17+00:00"
         },
         {
             "name": "myclabs/deep-copy",
@@ -1813,12 +1816,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpunit.git",
-                "reference": "3c03f884f4839f874326de00ab53d38765f8c6a1"
+                "reference": "67750516bc02f300e2742fed2f50177f8f37bedf"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/3c03f884f4839f874326de00ab53d38765f8c6a1",
-                "reference": "3c03f884f4839f874326de00ab53d38765f8c6a1",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpunit/zipball/67750516bc02f300e2742fed2f50177f8f37bedf",
+                "reference": "67750516bc02f300e2742fed2f50177f8f37bedf",
                 "shasum": ""
             },
             "require": {
@@ -1888,7 +1891,7 @@
                 "testing",
                 "xunit"
             ],
-            "time": "2020-03-28T13:16:23+00:00"
+            "time": "2020-03-31T08:52:04+00:00"
         },
         {
             "name": "sebastian/code-unit-reverse-lookup",
@@ -2654,7 +2657,9 @@
     ],
     "aliases": [],
     "minimum-stability": "dev",
-    "stability-flags": [],
+    "stability-flags": {
+        "echron/io": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
