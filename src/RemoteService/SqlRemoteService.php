@@ -331,4 +331,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
             $this->_helper->setLogger($logger);
         }
     }
+
+    public function getClient(): Adapter
+    {
+        return $this->_client;
+    }
 }
