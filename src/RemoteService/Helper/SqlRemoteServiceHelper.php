@@ -8,7 +8,7 @@ use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityColle
 use Echron\Tools\VarHelper;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
-use Zend\Db\Adapter\Adapter;
+use Laminas\Db\Adapter\Adapter;
 
 class SqlRemoteServiceHelper implements LoggerAwareInterface
 {
@@ -149,9 +149,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         $strValues = implode(',', $values);
         $addIgnoreFlag = false;
         if ($addIgnoreFlag) {
-            $query = 'INSERT INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
-        } else {
             $query = 'INSERT IGNORE INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
+        } else {
+            $query = 'INSERT INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
+
         }
 
         //''

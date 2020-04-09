@@ -66,7 +66,24 @@ class SSHTunnel
          * -4 Forces connections using IPv4 addresses only.
          */
         //Local forwarding (ssh -L local_port:remote_address:remote_port username@server.com)
-        $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -L  ' . $localPort . ':' . $remoteHost . ':' . $remotePort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
+
+        $cmdParts = ['ssh'];
+
+        $cmdParts[] = '-o StrictHostKeyChecking=no';
+        $cmdParts[] = '-o LogLevel=ERROR';
+        /**
+         * BatchMode
+         * If set to “yes”, passphrase/password querying will be disabled.
+         * This option is useful in scripts and other batch jobs where no user is present to supply the password.
+         * The argument must be “yes” or “no”. The default is “no”.
+         */
+        $cmdParts[] = '-o BatchMode=yes';
+        $cmdParts[] = '-i ' . $authFile . '';
+        $cmdParts[] = '-4 -f';
+        $cmdParts[] = '-L  ' . $localPort . ':' . $remoteHost . ':' . $remotePort . ' ' . $this->username . '@' . $this->hostname . '';
+        $cmdParts[] = 'sleep 10  > /dev/null';
+
+        $cmd = \implode(' ', $cmdParts);
         //Remote forwarding (ssh -R remote_port:local_address:local_port username@server.com)
         // $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -R  ' . $remotePort .
         // ':10.5.4.248:' . $localPort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';

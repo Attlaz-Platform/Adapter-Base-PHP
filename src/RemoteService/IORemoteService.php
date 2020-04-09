@@ -5,6 +5,7 @@ namespace Attlaz\Adapter\Base\RemoteService;
 
 use Echron\DataTypes\BasicObject;
 use Echron\IO\Client\Base;
+use Echron\IO\Data\FileStatCollection;
 use Psr\Log\LoggerInterface;
 
 abstract class IORemoteService extends BasicObject implements RemoteService
@@ -84,6 +85,15 @@ abstract class IORemoteService extends BasicObject implements RemoteService
         } else {
             throw new \Exception('RemotePath should not be empty');
         }
+    }
+
+    public function list(string $remotePath, bool $recursive = false): FileStatCollection
+    {
+        return $this->client->list($remotePath, $recursive);
+    }
+    public function deleteFile(string $remotePath): bool
+    {
+        return $this->client->deleteFile($remotePath);
     }
 
     public function setLogger(LoggerInterface $logger)
