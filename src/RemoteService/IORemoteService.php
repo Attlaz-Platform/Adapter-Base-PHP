@@ -87,9 +87,13 @@ abstract class IORemoteService extends BasicObject implements RemoteService
         }
     }
 
-    public function list(string $remotePath): FileStatCollection
+    public function list(string $remotePath, bool $recursive = false): FileStatCollection
     {
-        return $this->client->list($remotePath);
+        return $this->client->list($remotePath, $recursive);
+    }
+    public function deleteFile(string $remotePath): bool
+    {
+        return $this->client->deleteFile($remotePath);
     }
 
     public function setLogger(LoggerInterface $logger)
