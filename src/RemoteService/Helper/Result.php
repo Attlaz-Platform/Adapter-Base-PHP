@@ -3,9 +3,10 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
-class Result implements \Iterator, \Countable
+class Result implements \IteratorAggregate, \Countable
 {
-    public $affectedRows = 0, $data = [];
+    public $affectedRows = 0;
+    public $data = [];
 
     public function __construct($affectedRows, $data)
     {
@@ -19,33 +20,10 @@ class Result implements \Iterator, \Countable
     }
 
     /**
-     * (PHP 5 &gt;= 5.0.0)<br/>
-     * Return the current element
-     * @link http://php.net/manual/en/iterator.current.php
-     * @return mixed Can return any type.
+     * @return [][]
      */
-    public function current()
+    public function getIterator(): \ArrayIterator
     {
-        return current($this->data);
-    }
-
-    public function next()
-    {
-        return next($this->data);
-    }
-
-    public function key()
-    {
-        return key($this->data);
-    }
-
-    public function valid()
-    {
-        return key($this->data) !== null;
-    }
-
-    public function rewind()
-    {
-        return reset($this->data);
+        return new \ArrayIterator($this->data);
     }
 }
