@@ -6,9 +6,9 @@ namespace Attlaz\Adapter\Base\RemoteService\Helper;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Echron\Tools\VarHelper;
+use Laminas\Db\Adapter\Adapter;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
-use Laminas\Db\Adapter\Adapter;
 
 class SqlRemoteServiceHelper implements LoggerAwareInterface
 {
@@ -45,7 +45,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
      */
     public function query(string $query, array $bind = [])
     {
-
         $statement = $this->_connection->createStatement($query);
         $result = null;
 
@@ -53,10 +52,9 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         try {
             /** @var Result $result */
             $result = $statement->execute($bind);
-
-        } catch (\Exception $ex) {
+        } catch (\Throwable $ex) {
             if ($this->logger) {
-                $this->logger->error('Unable to execute query: ' . $ex->getMessage());
+                $this->logger->error('Unable to execute query', ['ex' => $ex]);
             }
 
             $this->_debugQuery($query);
@@ -88,7 +86,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function fetchAll(string $query, array $bind = [])
     {
-
         $result = [];
         $rows = $this->query($query, $bind);
         foreach ($rows as $row) {
@@ -129,7 +126,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 foreach ($fields as $field) {
                     $quotedFields[] = $platform->quoteIdentifier($field);
                 }
-
             }
             $q = [];
             foreach ($fields as $field) {
@@ -152,7 +148,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $query = 'INSERT IGNORE INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
         } else {
             $query = 'INSERT INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
-
         }
 
         //''
@@ -164,7 +159,11 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             return $statement->execute();
         } catch (\Exception $ex) {
             if ($this->logger) {
-                $this->logger->error('Unable to insert into table ' . $table . ': ' . $ex->getMessage());
+                $this->logger->error('Unable to insert entries', [
+                    'table'   => $table,
+                    'entries' => $entries,
+                    'ex'      => $ex,
+                ]);
             }
             $this->_debugQuery($query);
             throw $ex;
@@ -173,7 +172,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function quoteIdentifiers(array $identifiers): array
     {
-
         foreach ($identifiers as &$identifier) {
             $identifier = $this->_connection->getPlatform()
                                             ->quoteIdentifier($identifier);
@@ -184,7 +182,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function quoteValues(array $values): array
     {
-
         foreach ($values as &$value) {
             $value = $this->_connection->getPlatform()
                                        ->quoteValue($value);
@@ -237,14 +234,19 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             try {
                 //TODO: do something with the result
                 $result = $statement->execute();
-
-            } catch (\Exception $ex) {
+            } catch (\Throwable $ex) {
+                if ($this->logger) {
+                    $this->logger->error('Unable to remove entries', [
+                        'table'   => $removeEntries->getTable(),
+                        'entries' => $removeEntries->getIterator()
+                                                   ->getArrayCopy(),
+                        'ex'      => $ex,
+                    ]);
+                }
                 $this->_debugQuery($query);
 
                 throw $ex;
             }
-
-
         }
     }
 
@@ -290,9 +292,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                         $keyFields[$key] = $this->quoteIdentifier($key);
                         $delimiter_fieldvalues[$key] = [];
                     }
-
                 }
-
             }
 
             $query = 'UPDATE `' . $updateEntries->getTable() . '` SET ';
@@ -322,7 +322,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 if ($i < count($dataFields)) {
                     $query .= ',';
                 }
-
             }
             //LIMIT QUERY else the whole table is matched (BETA)
             $delimiters = [];
@@ -338,15 +337,21 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             try {
                 //TODO: do something with the result
                 $result = $statement->execute();
-
-            } catch (\Exception $ex) {
+            } catch (\Throwable $ex) {
+                if ($this->logger) {
+                    $this->logger->error('Unable to updat entries', [
+                        'table'   => $updateEntries->getTable(),
+                        'entries' => $updateEntries->getIterator()
+                                                   ->getArrayCopy(),
+                        'ex'      => $ex,
+                    ]);
+                }
                 $this->_debugQuery($query);
 
                 throw $ex;
             }
 
             $chunkIndex++;
-
         }
 
         return true;
