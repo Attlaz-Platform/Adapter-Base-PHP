@@ -159,8 +159,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
                     'charset'  => 'utf8',
                 ];
 
-                var_dump($this->sshTunnelLocalHost);
-                var_dump($this->sshTunnelRemoteHost);
+//                var_dump($this->sshTunnelLocalHost);
+//                var_dump($this->sshTunnelRemoteHost);
                 if (!\is_null($this->sshTunnel)) {
                     $cnf['port'] = $this->sshTunnelLocalPort;
                     $cnf['hostname'] = $this->sshTunnelLocalHost;
