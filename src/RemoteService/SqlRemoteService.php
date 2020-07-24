@@ -112,7 +112,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 //TODO: should we reconnect immediately or wait a second
                 return $this->query($query, $bind);
             } else {
-                $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
+                if ($this->logger) {
+                    $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
+                }
                 throw $ex;
             }
         }
@@ -159,8 +161,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
                     'charset'  => 'utf8',
                 ];
 
-//                var_dump($this->sshTunnelLocalHost);
-//                var_dump($this->sshTunnelRemoteHost);
+                //                var_dump($this->sshTunnelLocalHost);
+                //                var_dump($this->sshTunnelRemoteHost);
                 if (!\is_null($this->sshTunnel)) {
                     $cnf['port'] = $this->sshTunnelLocalPort;
                     $cnf['hostname'] = $this->sshTunnelLocalHost;
@@ -182,8 +184,6 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 $this->connected = true;
             } catch (\Exception $ex) {
                 $this->connected = false;
-
-                echo $ex->getMessage();
                 throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', 0, $ex);
             }
         }
