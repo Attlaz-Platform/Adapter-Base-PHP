@@ -34,6 +34,9 @@ class SSH2RemoteService
         if (!\defined('NET_SSH2_CHANNEL_KEEP_ALIVE')) {
             \define('NET_SSH2_CHANNEL_KEEP_ALIVE', 100);
         }
+        if (!\defined('NET_SSH2_LOGGING')) {
+            \define('NET_SSH2_LOGGING', 2);
+        }
 
         $this->host = $host;
         $this->port = $port;
@@ -151,7 +154,8 @@ class SSH2RemoteService
         string $command,
         callable $outputCallback = null,
         string $lineSeparator = '',
-        bool $pty = false
+        bool $pty = false,
+        int $timeout = null
     ): string {
         $this->connect();
         $output = [];
@@ -159,8 +163,10 @@ class SSH2RemoteService
         $exception = null;
         $old = error_reporting(0);
 
+        if (!\is_null($timeout)) {
+            $this->sshClient->setTimeout($timeout);
+        }
         if ($pty) {
-            //   $this->client->disablePTY();
             $this->sshClient->enablePTY();
         }
         try {
@@ -187,12 +193,12 @@ class SSH2RemoteService
         if ($pty) {
             $this->sshClient->disablePTY();
         }
+        $this->sshClient->setTimeout($this->timeout);
 
-        //        \var_dump($this->client->getLog());
-        //        \var_dump($this->client->getLastError());
         error_reporting($old);
 
         if (!\is_null($exception)) {
+            var_dump($this->sshClient->getLog());
             throw  $exception;
         }
 
