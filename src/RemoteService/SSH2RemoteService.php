@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
 use phpseclib3\Crypt\RSA;
 use phpseclib3\Net\SFTP;
@@ -156,7 +157,8 @@ class SSH2RemoteService
         string $lineSeparator = '',
         bool $pty = false,
         int $timeout = null
-    ): string {
+    ): string
+    {
         $this->connect();
         $output = [];
 
@@ -217,5 +219,66 @@ class SSH2RemoteService
         $input = trim($input);
 
         return $input;
+    }
+
+    /**
+     * @return DiskInformation[]
+     * @throws \Throwable
+     */
+    public function getAllDisksInformation(): array
+    {
+
+        $result = [];
+        $totalOutput = $this->execute('df');
+
+        $totalOutputLines = \explode(\PHP_EOL, $totalOutput);
+
+        $keys = null;
+        foreach ($totalOutputLines as $totalOutputLine) {
+            $totalOutputLine = \str_replace('Mounted on', 'Mounted-on', $totalOutputLine);
+            $totalOutputLine = preg_replace('/\s+/', '---', $totalOutputLine);
+            $totalOutputLine = \str_replace('Mounted-on', 'Mounted on', $totalOutputLine);
+            $data = \explode('---', $totalOutputLine);
+
+            if (\is_null($keys)) {
+                $keys = $data;
+            } else {
+                $rawDiskInformation = \array_combine($keys, $data);
+
+
+                $diskInformation = new DiskInformation();
+                $diskInformation->fileSystem = $rawDiskInformation['Filesystem'];
+                $diskInformation->mountedOn = $rawDiskInformation['Mounted on'];
+                if (isset($rawDiskInformation['1K-blocks'])) {
+                    $diskInformation->sizeBytes = $rawDiskInformation['1K-blocks'] * 1024;
+                } else {
+                    throw new \Exception('Unable to calculate correct disk size');
+                }
+
+                $used = $rawDiskInformation['Use%'];
+                $used = \str_replace('%', '', $used);
+                $used = \floatval($used);
+
+                $diskInformation->percentageUsed = $used;
+
+                $result[] = $diskInformation;
+            }
+
+
+        }
+
+        return $result;
+    }
+
+    public function getDiskInformation(string $mountPoint): ?DiskInformation
+    {
+        $disksInformation = $this->getAllDisksInformation();
+        foreach ($disksInformation as $diskInformation) {
+            if ($diskInformation->mountedOn === $mountPoint) {
+                return $diskInformation;
+            }
+        }
+        return null;
+
     }
 }
