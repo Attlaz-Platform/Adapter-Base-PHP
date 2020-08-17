@@ -186,7 +186,13 @@ class SSH2RemoteService
                 if (ExceptionHelper::hasLastError()) {
                     $exception = ExceptionHelper::getLastError();
                 } else {
-                    $exception = new \Exception('Unable to execute command');
+                    $sshError = $this->sshClient->getLastError();
+                    if (!\is_null($sshError) && !empty($sshError)) {
+                        $exception = new \Exception('Unable to execute command (' . $sshError . ')');
+                    } else {
+                        $exception = new \Exception('Unable to execute command');
+                    }
+
                 }
             }
         } catch (\Throwable $ex) {
