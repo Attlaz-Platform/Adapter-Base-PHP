@@ -186,7 +186,13 @@ class SSH2RemoteService
                 if (ExceptionHelper::hasLastError()) {
                     $exception = ExceptionHelper::getLastError();
                 } else {
-                    $exception = new \Exception('Unable to execute command');
+                    $sshError = $this->sshClient->getLastError();
+                    if (!\is_null($sshError) && !empty($sshError)) {
+                        $exception = new \Exception('Unable to execute command (' . $sshError . ')');
+                    } else {
+                        $exception = new \Exception('Unable to execute command');
+                    }
+
                 }
             }
         } catch (\Throwable $ex) {
@@ -243,25 +249,32 @@ class SSH2RemoteService
             if (\is_null($keys)) {
                 $keys = $data;
             } else {
-                $rawDiskInformation = \array_combine($keys, $data);
+                if (count($keys) === count($data)) {
 
 
-                $diskInformation = new DiskInformation();
-                $diskInformation->fileSystem = $rawDiskInformation['Filesystem'];
-                $diskInformation->mountedOn = $rawDiskInformation['Mounted on'];
-                if (isset($rawDiskInformation['1K-blocks'])) {
-                    $diskInformation->sizeBytes = $rawDiskInformation['1K-blocks'] * 1024;
+                    $rawDiskInformation = \array_combine($keys, $data);
+
+
+                    $diskInformation = new DiskInformation();
+                    $diskInformation->fileSystem = $rawDiskInformation['Filesystem'];
+                    $diskInformation->mountedOn = $rawDiskInformation['Mounted on'];
+                    if (isset($rawDiskInformation['1K-blocks'])) {
+                        $diskInformation->sizeBytes = $rawDiskInformation['1K-blocks'] * 1024;
+                    } else {
+                        throw new \Exception('Unable to calculate correct disk size');
+                    }
+
+                    $used = $rawDiskInformation['Use%'];
+                    $used = \str_replace('%', '', $used);
+                    $used = \floatval($used);
+
+                    $diskInformation->percentageUsed = $used;
+
+                    $result[] = $diskInformation;
                 } else {
-                    throw new \Exception('Unable to calculate correct disk size');
+//                    \var_dump($keys);
+//                    \var_dump($data);
                 }
-
-                $used = $rawDiskInformation['Use%'];
-                $used = \str_replace('%', '', $used);
-                $used = \floatval($used);
-
-                $diskInformation->percentageUsed = $used;
-
-                $result[] = $diskInformation;
             }
 
 
