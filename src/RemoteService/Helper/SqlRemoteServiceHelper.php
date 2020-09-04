@@ -131,11 +131,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             foreach ($fields as $field) {
                 if (array_key_exists($field, $entry)) {
                     $value = $entry[$field];
-                    if ($value === null) {
-                        $q[] = 'NULL';
-                    } else {
-                        $q[] = $platform->quoteValue($value);
-                    }
+
+                    $q[] = $this->quoteValue($value);
+
+
                 } else {
                     throw new \Exception('Unable to build query, field `' . $field . '` not found in entry');
                 }
@@ -183,11 +182,27 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     public function quoteValues(array $values): array
     {
         foreach ($values as &$value) {
-            $value = $this->_connection->getPlatform()
-                                       ->quoteValue($value);
+            $value = $this->quoteValue($value);
         }
 
         return $values;
+    }
+
+    public function quoteValue($value)
+    {
+        if ($value === null) {
+            return 'NULL';
+        }
+        if (\is_bool($value)) {
+            if ($value) {
+                $value = 1;
+            } else {
+                $value = 0;
+            }
+        }
+
+        return $this->_connection->getPlatform()->quoteValue($value);
+
     }
 
     public function remove(MysqlHelperRemoveEntityCollection $removeEntries)
@@ -363,11 +378,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                                  ->quoteIdentifier($identifier);
     }
 
-    public function quoteValue($value)
-    {
-        return $this->_connection->getPlatform()
-                                 ->quoteValue($value);
-    }
 
     public function setLogger(LoggerInterface $logger)
     {
