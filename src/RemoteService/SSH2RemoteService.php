@@ -80,6 +80,7 @@ class SSH2RemoteService
 
         $success = $this->sshClient->login($username, $password);
         if (!$success) {
+            echo $this->sshClient->getLastError();
             throw new \Exception('Unable to authenticate (unknown reason)');
         }
 
@@ -88,7 +89,7 @@ class SSH2RemoteService
         return true;
     }
 
-    private function connect(): bool
+    public function connect(): bool
     {
         if ($this->connected) {
             $secondsSinceLaste = gmdate('U') - $this->lastCommand;
@@ -111,7 +112,7 @@ class SSH2RemoteService
         return $this->connected;
     }
 
-    private function disconnect(): void
+    public function disconnect(): void
     {
         $this->connected = false;
 
@@ -206,7 +207,7 @@ class SSH2RemoteService
         error_reporting($old);
 
         if (!\is_null($exception)) {
-            var_dump($this->sshClient->getLog());
+//            var_dump($this->sshClient->getLog());
             throw  $exception;
         }
 
@@ -293,5 +294,22 @@ class SSH2RemoteService
         }
         return null;
 
+    }
+
+    public function dirExists(string $path): bool
+    {
+
+        $this->connect();
+        return $this->sftpClient->file_exists($path) && $this->sftpClient->is_dir($path);
+    }
+
+    public function getSSHClient(): SSH2
+    {
+        return $this->sshClient;
+    }
+
+    public function getSFTPClient(): SFTP
+    {
+        return $this->sftpClient;
     }
 }
