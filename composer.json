@@ -17,7 +17,7 @@
     "psr/log": "^1.1",
     "echron/datatypes": "^1.2.0",
     "echron/tools": "^1.1",
-    "echron/io": "^1.3",
+    "echron/io": "^1.3.2",
     "laminas/laminas-db": "^2.11.2"
   },
   "require-dev": {
@@ -34,6 +34,19 @@
     {
       "type": "composer",
       "url": "https://repo.attlaz.com/"
+    },
+    {
+      "type": "package",
+      "package": {
+        "name": "echron/phpseclib",
+        "version": "dev-keepalive",
+        "type": "module",
+        "source": {
+          "url": "https://github.com/Echron/phpseclib.git",
+          "type": "git",
+          "reference": "keepalive"
+        }
+      }
     }
   ],
   "minimum-stability": "dev",

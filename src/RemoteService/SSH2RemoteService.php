@@ -32,11 +32,12 @@ class SSH2RemoteService
 
     public function __construct(string $host, int $port = 22, int $timeout = 10)
     {
-        if (!\defined('NET_SSH2_CHANNEL_KEEP_ALIVE')) {
-            \define('NET_SSH2_CHANNEL_KEEP_ALIVE', 100);
-        }
+//        if (!\defined('NET_SSH2_CHANNEL_KEEP_ALIVE')) {
+//            \define('NET_SSH2_CHANNEL_KEEP_ALIVE', 100);
+//        }
         if (!\defined('NET_SSH2_LOGGING')) {
             \define('NET_SSH2_LOGGING', 2);
+//            echo 'SET logging to 3' . \PHP_EOL;
         }
 
         $this->host = $host;
@@ -131,8 +132,11 @@ class SSH2RemoteService
     {
         $this->connect();
         $downloaded = $this->sftpClient->get($remoteFile, $localFile);
+
         if (!$downloaded) {
-            \var_dump($this->sftpClient->getLastError());
+            throw new \Exception($this->sftpClient->getLastSFTPError());
+            echo 'File not downloaded: ' . $this->sftpClient->getLastSFTPError() . \PHP_EOL;
+
         }
 
         return $downloaded;
@@ -142,7 +146,14 @@ class SSH2RemoteService
     {
         $this->connect();
 
-        return $this->sftpClient->put($remoteFile, $localFile, SFTP::SOURCE_LOCAL_FILE);
+        $uploaded = $this->sftpClient->put($remoteFile, $localFile, SFTP::SOURCE_LOCAL_FILE);
+
+        if (!$uploaded) {
+            throw new \Exception($this->sftpClient->getLastSFTPError());
+            echo 'File not uploaded: ' . $this->sftpClient->getLastSFTPError() . \PHP_EOL;
+
+        }
+        return $uploaded;
     }
 
     public function ping(): bool
@@ -160,20 +171,54 @@ class SSH2RemoteService
         int $timeout = null
     ): string
     {
+        echo 'X [' . $command . ']' . \PHP_EOL;
+//        if($timeout === 0 ||$timeout === -1)
+//        {
+//            $timeout = 100000;
+//        }
         $this->connect();
         $output = [];
 
         $exception = null;
         $old = error_reporting(0);
 
+//$this->sshClient->send
+
+        $this->sshClient->setKeepAlive(20);
         if (!\is_null($timeout)) {
+//            \var_dump('Set timeout ' . $timeout);
             $this->sshClient->setTimeout($timeout);
         }
         if ($pty) {
             $this->sshClient->enablePTY();
         }
         try {
-            $result = $this->sshClient->exec($command, function ($line) use (&$output, $outputCallback) {
+//            $time = time();
+
+//            $this->sshClient->read()
+
+//            $this->sshClient->enableQuietMode();
+
+
+            $callback = function (string $line) use (&$output, $outputCallback) {
+                //TODO: only send ping on certain intervals, not every time
+//                echo 'RAW ' . $line . \PHP_EOL;
+//                if ($time < (time() - (30))) {
+//                    $p = $this->sshClient->ping();
+//                    \var_dump($p);
+//                    $time = time();
+//                }
+
+                if(false)
+                {
+                    $err = $this->sshClient->getStdError();
+                    if ($err !== '') {
+                        \var_dump('ERR: ' . $err);
+                    }
+                }
+
+
+
                 $line = $this->cleanLine($line);
                 if ($line !== '') {
                     $output[] = $line;
@@ -182,7 +227,27 @@ class SSH2RemoteService
                         $outputCallback($line);
                     }
                 }
-            });
+            };
+
+
+            $result = $this->sshClient->exec($command, $callback);
+
+            if ($pty) {
+                $hasMore = true;
+                while ($hasMore) {
+                    $data = $this->sshClient->read();
+//                    \var_dump($data);
+//                    $hasMore = $data !== null;
+//                    echo 'X ' . $data . \PHP_EOL;
+
+                    if (!is_null($outputCallback) && \is_callable($outputCallback)) {
+                        $outputCallback($data);
+                    }
+
+                    $hasMore = false;
+
+                }
+            }
             if (!$result) {
                 if (ExceptionHelper::hasLastError()) {
                     $exception = ExceptionHelper::getLastError();
@@ -199,6 +264,12 @@ class SSH2RemoteService
         } catch (\Throwable $ex) {
             $exception = $ex;
         }
+
+        $err = $this->sshClient->getStdError();
+        if ($err !== '') {
+            \var_dump('ERR: ' . $err);
+        }
+
         if ($pty) {
             $this->sshClient->disablePTY();
         }
@@ -207,7 +278,7 @@ class SSH2RemoteService
         error_reporting($old);
 
         if (!\is_null($exception)) {
-//            var_dump($this->sshClient->getLog());
+            var_dump($this->sshClient->getLog());
             throw  $exception;
         }
 
@@ -301,6 +372,12 @@ class SSH2RemoteService
 
         $this->connect();
         return $this->sftpClient->file_exists($path) && $this->sftpClient->is_dir($path);
+    }
+
+    public function delete(string $path, bool $recurse = false): bool
+    {
+        $this->connect();
+        return $this->sftpClient->delete($path, $recurse);
     }
 
     public function getSSHClient(): SSH2
