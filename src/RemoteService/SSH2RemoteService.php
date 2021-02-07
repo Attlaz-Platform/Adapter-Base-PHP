@@ -382,11 +382,13 @@ class SSH2RemoteService
 
     public function getSSHClient(): SSH2
     {
+        $this->connect();
         return $this->sshClient;
     }
 
     public function getSFTPClient(): SFTP
     {
+        $this->connect();
         return $this->sftpClient;
     }
 }
