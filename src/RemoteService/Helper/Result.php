@@ -14,7 +14,7 @@ class Result implements \IteratorAggregate, \Countable
         $this->data = $data;
     }
 
-    public function count()
+    public function count(): int
     {
         return count($this->data);
     }
