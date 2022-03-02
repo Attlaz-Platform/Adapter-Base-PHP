@@ -5,8 +5,7 @@ namespace Attlaz\Adapter\Base\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\SqlRemoteService;
 use Echron\Tools\StringHelper;
-use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Output\ConsoleOutput;
+
 
 class SqlChangeDetector
 {

@@ -7,7 +7,7 @@ use Echron\DataTypes\BasicCollection;
 
 class MysqlHelperUpdateEntityCollection extends BasicCollection
 {
-    private $table;
+    private string $table;
 
     public function __construct(string $table)
     {
@@ -25,8 +25,5 @@ class MysqlHelperUpdateEntityCollection extends BasicCollection
         return $this->addToCollection($entity);
     }
 
-    public function current(): MysqlHelperUpdateEntity
-    {
-        return parent::current();
-    }
+
 }

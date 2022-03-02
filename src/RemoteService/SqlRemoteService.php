@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Helper\PortHelper;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
@@ -11,6 +12,7 @@ use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
 use Echron\DataTypes\BasicObject;
 use Echron\Tools\StringHelper;
 use Laminas\Db\Adapter\Adapter;
+use Laminas\Db\Adapter\Driver\ResultInterface;
 use Laminas\Db\Adapter\Exception\RuntimeException;
 use Laminas\Db\Adapter\Profiler\Profiler;
 use Psr\Log\LoggerInterface;
@@ -18,38 +20,36 @@ use Psr\Log\LoggerInterface;
 class SqlRemoteService extends BasicObject implements RemoteService
 {
     protected $lastQuery = null;
-    protected $database, $username, $password, $host, $port, $connected = false;
-    /** @var  Adapter */
-    private $_client;
-    /**
-     * @var SqlRemoteServiceHelper
-     */
-    private $_helper;
-    /**
-     * @var Profiler
-     */
-    private $_profiler;
-    //
-    private $_debugQueries = false;
+    protected bool $connected = false;
+    protected int $port;
+    protected string $host;
+    protected string $password;
+    protected string $username;
+    protected string $database;
 
-    /** @var  LoggerInterface */
-    private $logger;
+    private Adapter $_client;
+    private ?SqlRemoteServiceHelper $_helper = null;
+    private Profiler $_profiler;
+    private bool $_debugQueries = false;
 
-    /** @var SSHTunnel */
-    private $sshTunnel;
+    private ?LoggerInterface $logger = null;
 
-    private $sshTunnelLocalPort;
-    private $sshTunnelLocalHost;
-    private $sshTunnelRemotePort;
-    private $sshTunnelRemoteHost;
+
+    private SSHTunnel $sshTunnel;
+
+    private int $sshTunnelLocalPort;
+    private string $sshTunnelLocalHost;
+    private int $sshTunnelRemotePort;
+    private string $sshTunnelRemoteHost;
 
     function __construct(
         string $database,
         string $username,
         string $password,
         string $host = 'localhost',
-        int $port = 3306
-    ) {
+        int    $port = 3306
+    )
+    {
         $this->database = $database;
         $this->username = $username;
         $this->password = $password;
@@ -76,7 +76,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null)
     {
         if (\is_null($port)) {
-            $port = rand(3307, 3400);
+            $port = PortHelper::getAvailableLocalPort();
         }
 
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
@@ -87,14 +87,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->sshTunnelRemoteHost = $this->host;
     }
 
-    /**
-     * @param       $query
-     * @param array $bind
-     *
-     * @return Result
-     * @throws \Exception
-     */
-    public function query($query, array $bind = [])
+
+    public function query(string $query, array $bind = [])
     {
         $this->connect();
 
@@ -139,8 +133,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 //Reconnect
                 $this->connected = false;
                 $this->_client->getDriver()
-                              ->getConnection()
-                              ->disconnect();
+                    ->getConnection()
+                    ->disconnect();
             }
         }
         //TODO: when using a SSH tunnel, test if the tunnel is still open
@@ -172,8 +166,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
 
                 $this->_client = new Adapter($cnf);
                 $this->_client->getDriver()
-                              ->getConnection()
-                              ->connect();
+                    ->getConnection()
+                    ->connect();
 
                 $this->_profiler = new Profiler();
                 $this->_client->setProfiler($this->_profiler);
@@ -192,6 +186,10 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->connected;
     }
 
+    /**
+     * @param array|ResultInterface|bool $mysqlResult
+     * @return Result
+     */
     private function _formatResult($mysqlResult): Result
     {
         $affectedRows = 0;
@@ -199,7 +197,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         if (is_array($mysqlResult)) {
             $data = $mysqlResult;
         } else {
-            if ($mysqlResult instanceof \Laminas\Db\Adapter\Driver\Mysqli\Result) {
+            if ($mysqlResult instanceof ResultInterface) {
                 $affectedRows = $mysqlResult->getAffectedRows();
                 if ($mysqlResult->isQueryResult()) {
                     foreach ($mysqlResult as $resultItem) {
@@ -217,6 +215,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return 'Magento MySQL `' . $this->username . '@' . $this->host . ':' . $this->port . '/' . $this->database . '`';
     }
 
+    /**
+     * @throws \Exception
+     */
     public function fetchOne(string $query, array $bind = [])
     {
         $result = $this->fetchAll($query, $bind);
@@ -228,10 +229,6 @@ class SqlRemoteService extends BasicObject implements RemoteService
     }
 
     /**
-     * @param       $query
-     * @param array $bind
-     *
-     * @return Result
      * @throws \Exception
      */
     public function fetchAll(string $query, array $bind = []): Result
@@ -244,10 +241,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     }
 
     /**
-     * @param string $table
-     * @param array $entries
-     *
-     * @return Result
+     * @throws \Exception
      */
     public function insert(string $table, array $entries): Result
     {
@@ -258,7 +252,10 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    public function update(MysqlHelperUpdateEntityCollection $entries)
+    /**
+     * @throws \Exception|\Throwable
+     */
+    public function update(MysqlHelperUpdateEntityCollection $entries): Result
     {
         $this->connect();
         //
@@ -267,7 +264,10 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    public function remove(MysqlHelperRemoveEntityCollection $entries)
+    /**
+     * @throws \Exception
+     */
+    public function remove(MysqlHelperRemoveEntityCollection $entries): Result
     {
         $this->connect();
         $queryResult = $this->_helper->remove($entries);
@@ -275,20 +275,29 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    public function quoteIdentifier(string $identifier)
+    /**
+     * @throws \Exception
+     */
+    public function quoteIdentifier(string $identifier): string
     {
         $this->connect();
 
         return $this->_helper->quoteIdentifier($identifier);
     }
 
-    public function quoteIdentifiers(array $identifiers)
+    /**
+     * @throws \Exception
+     */
+    public function quoteIdentifiers(array $identifiers): array
     {
         $this->connect();
 
         return $this->_helper->quoteIdentifiers($identifiers);
     }
 
+    /**
+     * @throws \Exception
+     */
     public function quoteValue($value)
     {
         $this->connect();
@@ -296,19 +305,25 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_helper->quoteValue($value);
     }
 
-    public function quoteValues(array $values)
+    /**
+     * @throws \Exception
+     */
+    public function quoteValues(array $values): array
     {
         $this->connect();
 
         return $this->_helper->quoteValues($values);
     }
 
+    /**
+     * @throws \Exception
+     */
     public function getLastInsertId()
     {
         $this->connect();
 
         return $this->_client->getDriver()
-                             ->getLastGeneratedValue();
+            ->getLastGeneratedValue();
     }
 
     public function getPlaceHolders(int $count): string
@@ -320,14 +335,11 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return '?' . str_repeat(',?', $count - 1);
     }
 
-    //    public function debug()
-    //    {
-    //        return $this->_profiler->getProfiles();
-    //    }
+
     public function setLogger(LoggerInterface $logger)
     {
         $this->logger = $logger;
-        if ($this->_helper) {
+        if (!\is_null($this->_helper)) {
             $this->_helper->setLogger($logger);
         }
     }

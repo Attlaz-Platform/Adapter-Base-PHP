@@ -7,8 +7,8 @@ use Echron\DataTypes\BasicCollection;
 
 class MysqlHelperRemoveEntityCollection extends BasicCollection
 {
-    private $table;
-    private $fields;
+    private string $table;
+    private array $fields;
 
     public function __construct(string $table, array $fields)
     {
@@ -32,8 +32,4 @@ class MysqlHelperRemoveEntityCollection extends BasicCollection
         return $this->addToCollection($entity);
     }
 
-    public function current(): MysqlHelperRemoveEntity
-    {
-        return parent::current();
-    }
 }

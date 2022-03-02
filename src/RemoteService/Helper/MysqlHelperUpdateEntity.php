@@ -9,12 +9,18 @@ use Echron\Tools\VarHelper;
 class MysqlHelperUpdateEntity extends BasicObject
 {
     const NONE = 'none';
-    private $keys, $data;
+    private array $keys = [];
+    private array $data = [];
 
+    /**
+     * @param string $field
+     * @param string|int|float $value
+     * @return void
+     * @throws \Exception
+     */
     public function setKey(string $field, $value)
     {
-        if(!\is_string($value) && !\is_int($value) && !\is_float($value))
-        {
+        if (!\is_string($value) && !\is_int($value) && !\is_float($value)) {
             throw new \Exception('Unable to set key: must be string or int|float, ' . VarHelper::getType($value) . ' given');
         }
         $this->keys[$field] = $value;

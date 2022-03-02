@@ -8,10 +8,8 @@ use Psr\Log\LoggerInterface;
 
 abstract class BaseRemoteService extends BasicObject implements RemoteService
 {
-    /** @var bool */
-    protected $connected = false;
-    /** @var  LoggerInterface */
-    protected $logger;
+    protected bool $connected = false;
+    protected ?LoggerInterface $logger = null;
 
     public final function setLogger(LoggerInterface $logger)
     {
