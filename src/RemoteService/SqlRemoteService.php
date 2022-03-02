@@ -35,7 +35,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     private ?LoggerInterface $logger = null;
 
 
-    private SSHTunnel $sshTunnel;
+    private ?SSHTunnel $sshTunnel = null;
 
     private int $sshTunnelLocalPort;
     private string $sshTunnelLocalHost;
