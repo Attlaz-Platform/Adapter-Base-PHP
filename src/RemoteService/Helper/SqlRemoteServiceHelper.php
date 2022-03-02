@@ -15,7 +15,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 {
 
     private Adapter $_connection;
-    private ?LoggerInterface $logger;
+    private ?LoggerInterface $logger = null;
 
     public function __construct(Adapter $connection)
     {
@@ -32,21 +32,15 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return $return;
     }
 
-    /**
-     * @param       $query
-     * @param array $bind
-     *
-     * @return Result
-     * @throws \Exception
-     */
-    public function query(string $query, array $bind = [])
+
+    public function query(string $query, array $bind = []): ResultInterface
     {
         $statement = $this->_connection->createStatement($query);
         $result = null;
 
         $this->_debugQuery($query, $bind);
         try {
-            /** @var ResultInterface $result */
+
             $result = $statement->execute($bind);
         } catch (\Throwable $ex) {
             if ($this->logger) {
@@ -201,14 +195,14 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     }
 
-    public function remove(MysqlHelperRemoveEntityCollection $removeEntries)
+    public function remove(MysqlHelperRemoveEntityCollection $removeEntries): bool
     {
         if (count($removeEntries) === 0) {
             if ($this->logger) {
                 $this->logger->warning('No entities to remove');
             }
 
-            return;
+            return true;
             throw new \Exception('No entities to remove');
         }
 
@@ -259,6 +253,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 throw $ex;
             }
         }
+        return true;
     }
 
     public function update(MysqlHelperUpdateEntityCollection $updateEntries): bool

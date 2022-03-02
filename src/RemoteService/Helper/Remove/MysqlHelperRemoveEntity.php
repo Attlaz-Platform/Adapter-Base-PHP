@@ -7,7 +7,7 @@ use Echron\DataTypes\BasicObject;
 
 class MysqlHelperRemoveEntity extends BasicObject
 {
-    private $fieldValues;
+    private array $fieldValues;
 
     public function __construct(array $fieldValues)
     {

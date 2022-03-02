@@ -11,11 +11,9 @@ use Psr\Log\LoggerInterface;
 abstract class IORemoteService extends BasicObject implements RemoteService
 {
 
-    protected $connected = false;
-    /** @var  Base */
-    protected $client;
-    /** @var  LoggerInterface */
-    protected $logger;
+    protected bool $connected = false;
+    protected Base $client;
+    protected ?LoggerInterface $logger = null;
 
     public function __construct(Base $client)
     {
@@ -91,6 +89,7 @@ abstract class IORemoteService extends BasicObject implements RemoteService
     {
         return $this->client->list($remotePath, $recursive);
     }
+
     public function deleteFile(string $remotePath): bool
     {
         return $this->client->deleteFile($remotePath);

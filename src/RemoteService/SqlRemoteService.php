@@ -12,6 +12,7 @@ use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
 use Echron\DataTypes\BasicObject;
 use Echron\Tools\StringHelper;
 use Laminas\Db\Adapter\Adapter;
+use Laminas\Db\Adapter\Driver\ResultInterface;
 use Laminas\Db\Adapter\Exception\RuntimeException;
 use Laminas\Db\Adapter\Profiler\Profiler;
 use Psr\Log\LoggerInterface;
@@ -19,30 +20,27 @@ use Psr\Log\LoggerInterface;
 class SqlRemoteService extends BasicObject implements RemoteService
 {
     protected $lastQuery = null;
-    protected $database, $username, $password, $host, $port, $connected = false;
-    /** @var  Adapter */
-    private $_client;
-    /**
-     * @var SqlRemoteServiceHelper
-     */
-    private $_helper;
-    /**
-     * @var Profiler
-     */
-    private $_profiler;
-    //
-    private $_debugQueries = false;
+    protected bool $connected = false;
+    protected int $port;
+    protected string $host;
+    protected string $password;
+    protected string $username;
+    protected string $database;
 
-    /** @var  LoggerInterface */
-    private $logger;
+    private Adapter $_client;
+    private SqlRemoteServiceHelper $_helper;
+    private Profiler $_profiler;
+    private bool $_debugQueries = false;
 
-    /** @var SSHTunnel */
-    private $sshTunnel;
+    private ?LoggerInterface $logger = null;
 
-    private $sshTunnelLocalPort;
-    private $sshTunnelLocalHost;
-    private $sshTunnelRemotePort;
-    private $sshTunnelRemoteHost;
+
+    private SSHTunnel $sshTunnel;
+
+    private int $sshTunnelLocalPort;
+    private string $sshTunnelLocalHost;
+    private int $sshTunnelRemotePort;
+    private string $sshTunnelRemoteHost;
 
     function __construct(
         string $database,
@@ -90,14 +88,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     }
 
 
-    /**
-     * @param       $query
-     * @param array $bind
-     *
-     * @return Result
-     * @throws \Exception
-     */
-    public function query($query, array $bind = [])
+    public function query(string $query, array $bind = [])
     {
         $this->connect();
 
@@ -195,6 +186,10 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->connected;
     }
 
+    /**
+     * @param array|ResultInterface|bool $mysqlResult
+     * @return Result
+     */
     private function _formatResult($mysqlResult): Result
     {
         $affectedRows = 0;
@@ -202,7 +197,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         if (is_array($mysqlResult)) {
             $data = $mysqlResult;
         } else {
-            if ($mysqlResult instanceof \Laminas\Db\Adapter\Driver\Mysqli\Result) {
+            if ($mysqlResult instanceof ResultInterface) {
                 $affectedRows = $mysqlResult->getAffectedRows();
                 if ($mysqlResult->isQueryResult()) {
                     foreach ($mysqlResult as $resultItem) {
@@ -230,13 +225,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return null;
     }
 
-    /**
-     * @param       $query
-     * @param array $bind
-     *
-     * @return Result
-     * @throws \Exception
-     */
+
     public function fetchAll(string $query, array $bind = []): Result
     {
         $this->connect();
@@ -246,12 +235,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    /**
-     * @param string $table
-     * @param array $entries
-     *
-     * @return Result
-     */
+
     public function insert(string $table, array $entries): Result
     {
         $this->connect();
@@ -261,7 +245,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    public function update(MysqlHelperUpdateEntityCollection $entries)
+    public function update(MysqlHelperUpdateEntityCollection $entries): Result
     {
         $this->connect();
         //

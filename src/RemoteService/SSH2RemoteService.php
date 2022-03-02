@@ -5,29 +5,29 @@ namespace Attlaz\Adapter\Base\RemoteService;
 
 use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
+use Echron\Tools\StringHelper;
 use phpseclib3\Crypt\RSA;
 use phpseclib3\Net\SFTP;
 use phpseclib3\Net\SSH2;
 
 class SSH2RemoteService
 {
-    /** @var SSH2 */
-    private $sshClient;
-    /** @var SFTP */
-    private $sftpClient;
 
-    private $host;
-    private $port;
-    private $timeout;
+    private ?SSH2 $sshClient = null;
+    private ?SFTP $sftpClient = null;
 
-    private $connected = false;
+    private string $host;
+    private int $port;
+    private int $timeout;
+
+    private bool $connected = false;
     private $lastCommand = null;
 
     private $reconnectAfterSeconds = 5 * 60;
 
     private $username;
     private $password;
-    private $passwordIsKeyFile = false;
+    private bool $passwordIsKeyFile = false;
     private $keyFilePassPhrase = null;
 
     public function __construct(string $host, int $port = 22, int $timeout = 10)
@@ -81,8 +81,16 @@ class SSH2RemoteService
 
         $success = $this->sshClient->login($username, $password);
         if (!$success) {
-            echo $this->sshClient->getLastError();
-            throw new \Exception('Unable to authenticate (unknown reason)');
+            $error = $this->sshClient->getLastError();
+
+//            $log = $this->sshClient->getLog();
+//            \var_dump($log);
+            if (StringHelper::startsWith($error, 'SSH_MSG_USERAUTH_FAILURE')) {
+                throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
+            } else {
+                throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
+            }
+
         }
 
         $this->sftpClient->login($username, $password);
@@ -93,9 +101,9 @@ class SSH2RemoteService
     public function connect(): bool
     {
         if ($this->connected) {
-            $secondsSinceLaste = gmdate('U') - $this->lastCommand;
+            $secondsSinceLastCommand = gmdate('U') - $this->lastCommand;
 
-            if ($secondsSinceLaste > $this->reconnectAfterSeconds) {
+            if ($secondsSinceLastCommand > $this->reconnectAfterSeconds) {
                 //Reconnect
                 $this->disconnect();
             }
@@ -164,11 +172,11 @@ class SSH2RemoteService
     }
 
     public function execute(
-        string $command,
+        string   $command,
         callable $outputCallback = null,
-        string $lineSeparator = '',
-        bool $pty = false,
-        int $timeout = null
+        string   $lineSeparator = '',
+        bool     $pty = false,
+        int      $timeout = null
     ): string
     {
         echo 'X [' . $command . ']' . \PHP_EOL;
@@ -209,14 +217,12 @@ class SSH2RemoteService
 //                    $time = time();
 //                }
 
-                if(false)
-                {
+                if (false) {
                     $err = $this->sshClient->getStdError();
                     if ($err !== '') {
                         \var_dump('ERR: ' . $err);
                     }
                 }
-
 
 
                 $line = $this->cleanLine($line);

@@ -8,7 +8,7 @@ class Result implements \IteratorAggregate, \Countable
     public int $affectedRows = 0;
     public array $data = [];
 
-    public function __construct($affectedRows, $data)
+    public function __construct(int $affectedRows, array $data)
     {
         $this->affectedRows = $affectedRows;
         $this->data = $data;
