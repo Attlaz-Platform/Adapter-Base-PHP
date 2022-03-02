@@ -1,13 +1,17 @@
 <?php
+declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
+use Attlaz\Adapter\Base\Helper\PortHelper;
 use Echron\Tools\FileSystem;
 use Echron\Tools\StringHelper;
 
 class SSHTunnel
 {
-    private $authFile, $username, $hostname;
+    private string $hostname;
+    private string $username;
+    private string $authFile;
 
     public function __construct(string $authFile, string $username, string $hostname)
     {
@@ -19,7 +23,7 @@ class SSHTunnel
     private function copyAuthFileToTempDirectory(): string
     {
         if (!\file_exists($this->authFile)) {
-            throw new \Exception('Unable to authenticate: auth file "'.$this->authFile.'" does not exist');
+            throw new \Exception('Unable to authenticate: auth file "' . $this->authFile . '" does not exist');
         }
         //TODO: this is not secure!!!
         $tmpDir = $this->getTempDir();
@@ -47,6 +51,9 @@ class SSHTunnel
 
     public function open(int $localPort, string $remoteHost, int $remotePort, bool $verbose = false)
     {
+        if (!PortHelper::isPortAvailable('127.0.0.1', $localPort)) {
+            throw new \Exception('Local port "' . $localPort . '" is already in use');
+        }
         $authFile = $this->copyAuthFileToTempDirectory();
 
         //TODO: how to handle the host checking (MITM attack) because we skip the hostkeychecking?
@@ -90,7 +97,7 @@ class SSHTunnel
         //        if ($verbose) {
         // $cmd = $cmd . ' -v';
         //
-       // echo 'CMD: ' . $cmd . \PHP_EOL;
+
 
         $returnVar = 1;
 
@@ -110,5 +117,6 @@ class SSHTunnel
                 break;
         }
     }
+
 
 }

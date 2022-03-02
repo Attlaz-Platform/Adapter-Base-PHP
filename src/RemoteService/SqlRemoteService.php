@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Helper\PortHelper;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
@@ -48,8 +49,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         string $username,
         string $password,
         string $host = 'localhost',
-        int $port = 3306
-    ) {
+        int    $port = 3306
+    )
+    {
         $this->database = $database;
         $this->username = $username;
         $this->password = $password;
@@ -76,7 +78,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null)
     {
         if (\is_null($port)) {
-            $port = rand(3307, 3400);
+            $port = PortHelper::getAvailableLocalPort();
         }
 
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
@@ -86,6 +88,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->sshTunnelRemotePort = $this->port;
         $this->sshTunnelRemoteHost = $this->host;
     }
+
 
     /**
      * @param       $query
@@ -139,8 +142,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 //Reconnect
                 $this->connected = false;
                 $this->_client->getDriver()
-                              ->getConnection()
-                              ->disconnect();
+                    ->getConnection()
+                    ->disconnect();
             }
         }
         //TODO: when using a SSH tunnel, test if the tunnel is still open
@@ -172,8 +175,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
 
                 $this->_client = new Adapter($cnf);
                 $this->_client->getDriver()
-                              ->getConnection()
-                              ->connect();
+                    ->getConnection()
+                    ->connect();
 
                 $this->_profiler = new Profiler();
                 $this->_client->setProfiler($this->_profiler);
@@ -308,7 +311,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->connect();
 
         return $this->_client->getDriver()
-                             ->getLastGeneratedValue();
+            ->getLastGeneratedValue();
     }
 
     public function getPlaceHolders(int $count): string

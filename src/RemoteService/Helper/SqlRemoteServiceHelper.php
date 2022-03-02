@@ -7,19 +7,15 @@ use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Echron\Tools\VarHelper;
 use Laminas\Db\Adapter\Adapter;
+use Laminas\Db\Adapter\Driver\ResultInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 
 class SqlRemoteServiceHelper implements LoggerAwareInterface
 {
-    /**
-     * Database adapter
-     * @var Adapter
-     */
-    private $_connection;
 
-    /** @var  LoggerInterface */
-    private $logger;
+    private Adapter $_connection;
+    private ?LoggerInterface $logger;
 
     public function __construct(Adapter $connection)
     {
@@ -50,7 +46,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
         $this->_debugQuery($query, $bind);
         try {
-            /** @var Result $result */
+            /** @var ResultInterface $result */
             $result = $statement->execute($bind);
         } catch (\Throwable $ex) {
             if ($this->logger) {
@@ -65,7 +61,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return $result;
     }
 
-    private function _debugQuery(string $query, array $binds = [])
+    private function _debugQuery(string $query, array $binds = []): void
     {
         if ($this->logger) {
             if (count($binds) !== 0) {
@@ -84,7 +80,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
     }
 
-    public function fetchAll(string $query, array $bind = [])
+    public function fetchAll(string $query, array $bind = []): array
     {
         $result = [];
         $rows = $this->query($query, $bind);
@@ -95,7 +91,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return $result;
     }
 
-    public function insert(string $table, array $entries)
+    public function insert(string $table, array $entries): ResultInterface
     {
         if (count($entries) === 0) {
             throw new  \Exception('Entries are empty');
@@ -173,7 +169,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     {
         foreach ($identifiers as &$identifier) {
             $identifier = $this->_connection->getPlatform()
-                                            ->quoteIdentifier($identifier);
+                ->quoteIdentifier($identifier);
         }
 
         return $identifiers;
@@ -254,7 +250,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                     $this->logger->error('Unable to remove entries', [
                         'table'   => $removeEntries->getTable(),
                         'entries' => $removeEntries->getIterator()
-                                                   ->getArrayCopy(),
+                            ->getArrayCopy(),
                         'ex'      => $ex,
                     ]);
                 }
@@ -265,14 +261,14 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
     }
 
-    public function update(MysqlHelperUpdateEntityCollection $updateEntries)
+    public function update(MysqlHelperUpdateEntityCollection $updateEntries): bool
     {
         if (count($updateEntries) === 0) {
             if ($this->logger) {
                 $this->logger->warning('No entities to update');
             }
 
-            return;
+            return true;
             throw new \Exception('No entities to update');
         }
 
@@ -357,7 +353,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                     $this->logger->error('Unable to updat entries', [
                         'table'   => $updateEntries->getTable(),
                         'entries' => $updateEntries->getIterator()
-                                                   ->getArrayCopy(),
+                            ->getArrayCopy(),
                         'ex'      => $ex,
                     ]);
                 }
@@ -375,11 +371,11 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     public function quoteIdentifier(string $identifier): string
     {
         return $this->_connection->getPlatform()
-                                 ->quoteIdentifier($identifier);
+            ->quoteIdentifier($identifier);
     }
 
 
-    public function setLogger(LoggerInterface $logger)
+    public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
     }
