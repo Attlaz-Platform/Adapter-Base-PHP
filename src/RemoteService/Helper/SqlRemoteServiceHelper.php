@@ -345,7 +345,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 $result = $statement->execute();
             } catch (\Throwable $ex) {
                 if ($this->logger) {
-                    $this->logger->error('Unable to updat entries', [
+                    $this->logger->error('Unable to update entries', [
                         'table'   => $updateEntries->getTable(),
                         'entries' => $updateEntries->getIterator()
                             ->getArrayCopy(),

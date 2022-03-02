@@ -28,7 +28,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     protected string $database;
 
     private Adapter $_client;
-    private SqlRemoteServiceHelper $_helper;
+    private ?SqlRemoteServiceHelper $_helper = null;
     private Profiler $_profiler;
     private bool $_debugQueries = false;
 
@@ -215,6 +215,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return 'Magento MySQL `' . $this->username . '@' . $this->host . ':' . $this->port . '/' . $this->database . '`';
     }
 
+    /**
+     * @throws \Exception
+     */
     public function fetchOne(string $query, array $bind = [])
     {
         $result = $this->fetchAll($query, $bind);
@@ -225,7 +228,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return null;
     }
 
-
+    /**
+     * @throws \Exception
+     */
     public function fetchAll(string $query, array $bind = []): Result
     {
         $this->connect();
@@ -235,7 +240,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-
+    /**
+     * @throws \Exception
+     */
     public function insert(string $table, array $entries): Result
     {
         $this->connect();
@@ -245,6 +252,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
+    /**
+     * @throws \Exception|\Throwable
+     */
     public function update(MysqlHelperUpdateEntityCollection $entries): Result
     {
         $this->connect();
@@ -254,7 +264,10 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    public function remove(MysqlHelperRemoveEntityCollection $entries)
+    /**
+     * @throws \Exception
+     */
+    public function remove(MysqlHelperRemoveEntityCollection $entries): Result
     {
         $this->connect();
         $queryResult = $this->_helper->remove($entries);
@@ -262,20 +275,29 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_formatResult($queryResult);
     }
 
-    public function quoteIdentifier(string $identifier)
+    /**
+     * @throws \Exception
+     */
+    public function quoteIdentifier(string $identifier): string
     {
         $this->connect();
 
         return $this->_helper->quoteIdentifier($identifier);
     }
 
-    public function quoteIdentifiers(array $identifiers)
+    /**
+     * @throws \Exception
+     */
+    public function quoteIdentifiers(array $identifiers): array
     {
         $this->connect();
 
         return $this->_helper->quoteIdentifiers($identifiers);
     }
 
+    /**
+     * @throws \Exception
+     */
     public function quoteValue($value)
     {
         $this->connect();
@@ -283,13 +305,19 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->_helper->quoteValue($value);
     }
 
-    public function quoteValues(array $values)
+    /**
+     * @throws \Exception
+     */
+    public function quoteValues(array $values): array
     {
         $this->connect();
 
         return $this->_helper->quoteValues($values);
     }
 
+    /**
+     * @throws \Exception
+     */
     public function getLastInsertId()
     {
         $this->connect();
@@ -307,14 +335,11 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return '?' . str_repeat(',?', $count - 1);
     }
 
-    //    public function debug()
-    //    {
-    //        return $this->_profiler->getProfiles();
-    //    }
+
     public function setLogger(LoggerInterface $logger)
     {
         $this->logger = $logger;
-        if ($this->_helper) {
+        if (!\is_null($this->_helper)) {
             $this->_helper->setLogger($logger);
         }
     }
