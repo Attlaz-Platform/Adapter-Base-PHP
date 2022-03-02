@@ -11,9 +11,9 @@ use Attlaz\Project\Connections\ConnectionPool;
 
 class SqlFactory implements AdapterFactory
 {
-    private ConnectionPool $connectionPool;
+    private ?ConnectionPool $connectionPool;
 
-    public function __construct(ConnectionPool $connectionPool = null)
+    public function __construct(?ConnectionPool $connectionPool = null)
     {
         $this->connectionPool = $connectionPool;
     }
