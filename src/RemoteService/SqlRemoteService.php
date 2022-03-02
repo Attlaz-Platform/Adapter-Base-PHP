@@ -37,7 +37,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
 
     private ?SSHTunnel $sshTunnel = null;
 
-    private int $sshTunnelLocalPort;
+    private ?int $sshTunnelLocalPort = null;
     private string $sshTunnelLocalHost;
     private int $sshTunnelRemotePort;
     private string $sshTunnelRemoteHost;
@@ -75,9 +75,6 @@ class SqlRemoteService extends BasicObject implements RemoteService
 
     public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null)
     {
-        if (\is_null($port)) {
-            $port = PortHelper::getAvailableLocalPort();
-        }
 
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
 
@@ -141,8 +138,14 @@ class SqlRemoteService extends BasicObject implements RemoteService
 
         if (!$this->connected) {
             try {
+                $sshTunnelLocalPort = $this->sshTunnelLocalPort;
+
                 if (!\is_null($this->sshTunnel)) {
-                    $this->sshTunnel->open($this->sshTunnelLocalPort, $this->sshTunnelRemoteHost, $this->sshTunnelRemotePort);
+                    if(\is_null($sshTunnelLocalPort))
+                    {
+                        $sshTunnelLocalPort = PortHelper::getAvailableLocalPort();
+                    }
+                    $this->sshTunnel->open($sshTunnelLocalPort, $this->sshTunnelRemoteHost, $this->sshTunnelRemotePort);
                 }
 
                 $cnf = [
@@ -155,14 +158,12 @@ class SqlRemoteService extends BasicObject implements RemoteService
                     'charset'  => 'utf8',
                 ];
 
-                //                var_dump($this->sshTunnelLocalHost);
-                //                var_dump($this->sshTunnelRemoteHost);
+
                 if (!\is_null($this->sshTunnel)) {
-                    $cnf['port'] = $this->sshTunnelLocalPort;
+                    $cnf['port'] = $sshTunnelLocalPort;
                     $cnf['hostname'] = $this->sshTunnelLocalHost;
                 }
-                //                var_dump($cnf);
-                //                die('--');
+
 
                 $this->_client = new Adapter($cnf);
                 $this->_client->getDriver()
