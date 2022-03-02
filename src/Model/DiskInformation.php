@@ -9,5 +9,5 @@ class DiskInformation
     public string $fileSystem;
     public string $mountedOn;
     public int $sizeBytes = 0;
-    public int $percentageUsed = 0;
+    public float $percentageUsed = 0;
 }

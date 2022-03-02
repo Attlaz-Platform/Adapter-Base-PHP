@@ -25,8 +25,5 @@ class MysqlHelperUpdateEntityCollection extends BasicCollection
         return $this->addToCollection($entity);
     }
 
-    public function current(): MysqlHelperUpdateEntity
-    {
-        return parent::current();
-    }
+
 }

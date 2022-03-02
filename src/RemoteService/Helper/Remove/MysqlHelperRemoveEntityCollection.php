@@ -32,8 +32,4 @@ class MysqlHelperRemoveEntityCollection extends BasicCollection
         return $this->addToCollection($entity);
     }
 
-    public function current(): MysqlHelperRemoveEntity
-    {
-        return parent::current();
-    }
 }
