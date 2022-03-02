@@ -41,7 +41,7 @@ class SshFactory implements AdapterFactory
 
 
         $keyfile = $adapterConfiguration->getConfiguration('keyfile');
-        if (!\is_null($keyfile)) {
+        if (!empty($keyfile)) {
             $keyfile = $this->connectionPool->patchConfigValue($keyfile);
             $ssh->authenticateWithKeyFile($username, $keyfile);
         } else {
