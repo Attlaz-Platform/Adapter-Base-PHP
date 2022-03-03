@@ -116,6 +116,7 @@ class SSHTunnel
                 throw new \Exception('Unable to open SSH tunnel: unknown error');
                 break;
         }
+        \unlink($authFile);
     }
 
 
