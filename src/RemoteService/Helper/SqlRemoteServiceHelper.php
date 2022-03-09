@@ -9,17 +9,19 @@ use Echron\Tools\VarHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerInterface;
+use Psr\Log\LoggerAwareTrait;
 
 class SqlRemoteServiceHelper implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
 
     private Adapter $_connection;
-    private ?LoggerInterface $logger = null;
+
 
     public function __construct(Adapter $connection)
     {
         $this->_connection = $connection;
+        $this->logger = null;
     }
 
     public function fetchOne(string $query, array $bind = [])
@@ -369,9 +371,4 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             ->quoteIdentifier($identifier);
     }
 
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-    }
 }
