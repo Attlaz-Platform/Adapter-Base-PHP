@@ -145,7 +145,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
                     {
                         $sshTunnelLocalPort = PortHelper::getAvailableLocalPort();
                     }
-                    $this->sshTunnel->open($sshTunnelLocalPort, $this->sshTunnelRemoteHost, $this->sshTunnelRemotePort);
+                    $this->sshTunnel->open($sshTunnelLocalPort, $this->sshTunnelRemoteHost, $this->sshTunnelRemotePort,true);
                 }
 
                 $cnf = [

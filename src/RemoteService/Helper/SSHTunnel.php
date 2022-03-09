@@ -25,7 +25,7 @@ class SSHTunnel
         if (!\file_exists($this->authFile)) {
             throw new \Exception('Unable to authenticate: auth file "' . $this->authFile . '" does not exist');
         }
-        //TODO: this is not secure!!!
+        // TODO: this is not secure!!!
         $tmpDir = $this->getTempDir();
 
         $authFile2 = $tmpDir . \DIRECTORY_SEPARATOR . 'id_rsa_attlaz';
@@ -49,8 +49,16 @@ class SSHTunnel
         return $this->getTempDir();
     }
 
+    public function close()
+    {
+        // TODO: how can we close the tunnel?
+    }
+
     public function open(int $localPort, string $remoteHost, int $remotePort, bool $verbose = false)
     {
+        if ($verbose) {
+            echo 'Open SSH tunnel 127.0.0.1:' . $localPort . ' > ' . $remoteHost . ':' . $remotePort . \PHP_EOL;
+        }
         if (!PortHelper::isPortAvailable('127.0.0.1', $localPort)) {
             throw new \Exception('Local port "' . $localPort . '" is already in use');
         }
