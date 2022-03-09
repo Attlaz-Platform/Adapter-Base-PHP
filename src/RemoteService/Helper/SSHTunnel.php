@@ -4,11 +4,16 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 use Attlaz\Adapter\Base\Helper\PortHelper;
+use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
 use Echron\Tools\FileSystem;
 use Echron\Tools\StringHelper;
+use Psr\Log\LoggerAwareInterface;
+use Psr\Log\LoggerAwareTrait;
 
-class SSHTunnel
+class SSHTunnel implements LoggerAwareInterface
 {
+    use LoggerAwareTrait;
+
     private string $hostname;
     private string $username;
     private string $authFile;
@@ -18,6 +23,7 @@ class SSHTunnel
         $this->authFile = $authFile;
         $this->username = $username;
         $this->hostname = $hostname;
+        $this->logger = null;
     }
 
     private function copyAuthFileToTempDirectory(): string
@@ -25,15 +31,43 @@ class SSHTunnel
         if (!\file_exists($this->authFile)) {
             throw new \Exception('Unable to authenticate: auth file "' . $this->authFile . '" does not exist');
         }
+
+
         // TODO: this is not secure!!!
-        $tmpDir = $this->getTempDir();
+        $tmpDir = \sys_get_temp_dir();
+        if (!\is_dir($tmpDir)) {
+            FileSystem::createDir($tmpDir);
+        }
+        if (!\is_dir($tmpDir)) {
+            throw new \Exception('Unable to authenticate: unable to secure auth file');
+        }
 
-        $authFile2 = $tmpDir . \DIRECTORY_SEPARATOR . 'id_rsa_attlaz';
-        copy($this->authFile, $authFile2);
+        $fileName = basename($this->authFile);
 
-        $x = chmod($authFile2, 0400);
+        $securedAuthFile = $tmpDir . \DIRECTORY_SEPARATOR . 'id-' . $fileName;
 
-        return $authFile2;
+        $shouldCopy = true;
+        if (\file_exists($securedAuthFile)) {
+            $authFileHash = hash_file('md5', $this->authFile);
+            $securedAuthFileHash = hash_file('md5', $securedAuthFile);
+            $shouldCopy = $authFileHash !== $securedAuthFileHash;
+
+
+            // TODO: rotate till we find a file that doesn't exist
+        }
+
+
+        if ($shouldCopy) {
+            if ($this->logger !== null) {
+                $this->logger->debug('[SSHTunnel] Copy auth file to secure location (' . $securedAuthFile . ')');
+            }
+            copy($this->authFile, $securedAuthFile);
+
+            $x = chmod($securedAuthFile, 0400);
+        }
+
+
+        return $securedAuthFile;
     }
 
     private function getTempDir(): string
@@ -54,13 +88,26 @@ class SSHTunnel
         // TODO: how can we close the tunnel?
     }
 
-    public function open(int $localPort, string $remoteHost, int $remotePort, bool $verbose = false)
+
+    public function open(SSHTunnelConnection $connectionDetails, bool $verbose = false): SSHTunnelConnection
     {
-        if ($verbose) {
-            echo 'Open SSH tunnel 127.0.0.1:' . $localPort . ' > ' . $remoteHost . ':' . $remotePort . \PHP_EOL;
+
+
+        $createdConnectionDetails = $connectionDetails;
+        if ($createdConnectionDetails->localPort === null) {
+            $createdConnectionDetails->localPort = PortHelper::getAvailableLocalPort();
         }
-        if (!PortHelper::isPortAvailable('127.0.0.1', $localPort)) {
-            throw new \Exception('Local port "' . $localPort . '" is already in use');
+        $forceNewPort = true;
+        if ($forceNewPort && !PortHelper::isPortAvailable('127.0.0.1', $createdConnectionDetails->localPort)) {
+            $createdConnectionDetails->localPort = PortHelper::getAvailableLocalPort();
+        }
+
+        if ($verbose && $this->logger !== null) {
+            $this->logger->debug('[SSHTunnel] Open SSH tunnel 127.0.0.1:' . $connectionDetails->localPort . ' > ' . $this->hostname . ':' . $connectionDetails->remotePort);
+        }
+
+        if (!PortHelper::isPortAvailable('127.0.0.1', $connectionDetails->localPort)) {
+            throw new \Exception('Local port "' . $connectionDetails->localPort . '" is already in use');
         }
         $authFile = $this->copyAuthFileToTempDirectory();
 
@@ -94,9 +141,9 @@ class SSHTunnel
          */
         $cmdParts[] = '-o BatchMode=yes';
         $cmdParts[] = '-i ' . $authFile . '';
-        $cmdParts[] = '-4 -f';
-        $cmdParts[] = '-L  ' . $localPort . ':' . $remoteHost . ':' . $remotePort . ' ' . $this->username . '@' . $this->hostname . '';
-        $cmdParts[] = 'sleep 10  > /dev/null';
+        $cmdParts[] = '-4 -f -N';
+        $cmdParts[] = '-L  ' . $connectionDetails->localPort . ':' . $connectionDetails->remoteHost . ':' . $connectionDetails->remotePort . ' ' . $this->username . '@' . $this->hostname . '';
+//        $cmdParts[] = 'sleep 10  > /dev/null';
 
         $cmd = \implode(' ', $cmdParts);
         //Remote forwarding (ssh -R remote_port:local_address:local_port username@server.com)
@@ -124,7 +171,9 @@ class SSHTunnel
                 throw new \Exception('Unable to open SSH tunnel: unknown error');
                 break;
         }
-        \unlink($authFile);
+//        \unlink($authFile);
+
+        return $createdConnectionDetails;
     }
 
 

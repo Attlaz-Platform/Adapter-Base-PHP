@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
-use Attlaz\Adapter\Base\Helper\PortHelper;
+use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
@@ -15,10 +15,13 @@ use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
 use Laminas\Db\Adapter\Exception\RuntimeException;
 use Laminas\Db\Adapter\Profiler\Profiler;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
 class SqlRemoteService extends BasicObject implements RemoteService
 {
+    use LoggerAwareTrait;
+
     protected $lastQuery = null;
     protected bool $connected = false;
     protected int $port;
@@ -32,8 +35,6 @@ class SqlRemoteService extends BasicObject implements RemoteService
     private Profiler $_profiler;
     private bool $_debugQueries = false;
 
-    private ?LoggerInterface $logger = null;
-
 
     private ?SSHTunnel $sshTunnel = null;
 
@@ -41,6 +42,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     private string $sshTunnelLocalHost;
     private int $sshTunnelRemotePort;
     private string $sshTunnelRemoteHost;
+    private bool $sshTunnelVerbose = false;
 
     function __construct(
         string $database,
@@ -61,6 +63,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
         }
         $this->connected = false;
         $this->_debugQueries = false;
+
+        $this->logger = null;
     }
 
     //    public function __construct(MagentoMysqlRemoteServiceConfig $config)
@@ -73,17 +77,30 @@ class SqlRemoteService extends BasicObject implements RemoteService
         return $this->connected;
     }
 
-    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null)
+    public function enableDebug()
+    {
+        $this->_debugQueries = true;
+    }
+
+    public function disableDebug()
+    {
+        $this->_debugQueries = false;
+    }
+
+    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null, bool $verbose = true)
     {
 
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
+        if ($this->logger !== null) {
+            $this->sshTunnel->setLogger($this->logger);
+        }
 
         $this->sshTunnelLocalPort = $port;
         $this->sshTunnelLocalHost = '127.0.0.1';
         $this->sshTunnelRemotePort = $this->port;
         $this->sshTunnelRemoteHost = $this->host;
+        $this->sshTunnelVerbose = $verbose;
     }
-
 
     public function query(string $query, array $bind = [])
     {
@@ -114,7 +131,7 @@ class SqlRemoteService extends BasicObject implements RemoteService
     private function disconnect(): void
     {
         $this->connected = false;
-        //  $this->sshTunnel->close();
+        $this->sshTunnel->close();
     }
 
     public function connect(): bool
@@ -138,14 +155,15 @@ class SqlRemoteService extends BasicObject implements RemoteService
 
         if (!$this->connected) {
             try {
-                $sshTunnelLocalPort = $this->sshTunnelLocalPort;
-
+                $sshTunnelConnection = null;
                 if (!\is_null($this->sshTunnel)) {
-                    if(\is_null($sshTunnelLocalPort))
-                    {
-                        $sshTunnelLocalPort = PortHelper::getAvailableLocalPort();
-                    }
-                    $this->sshTunnel->open($sshTunnelLocalPort, $this->sshTunnelRemoteHost, $this->sshTunnelRemotePort,true);
+                    $connection = new SSHTunnelConnection();
+                    $connection->localPort = $this->sshTunnelLocalPort;
+                    $connection->localHost = $this->sshTunnelLocalHost;
+                    $connection->remoteHost = $this->sshTunnelRemoteHost;
+                    $connection->remotePort = $this->sshTunnelRemotePort;
+
+                    $sshTunnelConnection = $this->sshTunnel->open($connection, $this->sshTunnelVerbose);
                 }
 
                 $cnf = [
@@ -159,9 +177,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 ];
 
 
-                if (!\is_null($this->sshTunnel)) {
-                    $cnf['port'] = $sshTunnelLocalPort;
-                    $cnf['hostname'] = $this->sshTunnelLocalHost;
+                if (!\is_null($sshTunnelConnection)) {
+                    $cnf['port'] = $sshTunnelConnection->localPort;
+                    $cnf['hostname'] = $sshTunnelConnection->localHost;
                 }
 
 
@@ -173,11 +191,11 @@ class SqlRemoteService extends BasicObject implements RemoteService
                 $this->_profiler = new Profiler();
                 $this->_client->setProfiler($this->_profiler);
                 $this->_helper = new SqlRemoteServiceHelper($this->_client);
-                if ($this->logger) {
+                if ($this->logger !== null) {
                     $this->_helper->setLogger($this->logger);
                 }
                 $this->connected = true;
-            } catch (\Exception $ex) {
+            } catch (\Throwable $ex) {
                 $this->connected = false;
                 throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', 0, $ex);
             }
@@ -342,6 +360,9 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->logger = $logger;
         if (!\is_null($this->_helper)) {
             $this->_helper->setLogger($logger);
+        }
+        if (!\is_null($this->sshTunnel)) {
+            $this->sshTunnel->setLogger($logger);
         }
     }
 
