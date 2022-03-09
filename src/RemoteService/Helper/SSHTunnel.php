@@ -88,6 +88,12 @@ class SSHTunnel implements LoggerAwareInterface
         // TODO: how can we close the tunnel?
     }
 
+    private bool $allowAutomaticOpenPortAssignation = true;
+
+    public function setAllowAutomaticOpenPortAssignation(bool $allow): void
+    {
+        $this->allowAutomaticOpenPortAssignation = $allow;
+    }
 
     public function open(SSHTunnelConnection $connectionDetails, bool $verbose = false): SSHTunnelConnection
     {
@@ -97,8 +103,7 @@ class SSHTunnel implements LoggerAwareInterface
         if ($createdConnectionDetails->localPort === null) {
             $createdConnectionDetails->localPort = PortHelper::getAvailableLocalPort();
         }
-        $forceNewPort = true;
-        if ($forceNewPort && !PortHelper::isPortAvailable('127.0.0.1', $createdConnectionDetails->localPort)) {
+        if ($this->allowAutomaticOpenPortAssignation && !PortHelper::isPortAvailable('127.0.0.1', $createdConnectionDetails->localPort)) {
             $createdConnectionDetails->localPort = PortHelper::getAvailableLocalPort();
         }
 

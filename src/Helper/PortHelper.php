@@ -7,11 +7,15 @@ class PortHelper
 {
     public static function isPortAvailable(string $ip, int $port): bool
     {
-        $fp = @fsockopen($ip, $port, $errno, $errstr, 0.1);
+        $fp = @fsockopen($ip, $port, $errno, $errstr, 0);
         if (!$fp) {
             return true;
         } else {
-            fclose($fp);
+            $closed = fclose($fp);
+            if (!$closed) {
+                echo 'UNABLE TO CLOSE PORT ' . $port . '!!!' . \PHP_EOL;
+                return true;
+            }
             return false;
         }
     }

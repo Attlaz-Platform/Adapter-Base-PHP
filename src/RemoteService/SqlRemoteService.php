@@ -101,6 +101,10 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->sshTunnelRemoteHost = $this->host;
         $this->sshTunnelVerbose = $verbose;
     }
+    public function getSSHTunnel():?SSHTunnel
+    {
+        return $this->sshTunnel;
+    }
 
     public function query(string $query, array $bind = [])
     {
