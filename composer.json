@@ -18,7 +18,7 @@
     "echron/tools": "^1.4",
     "echron/io": "^1.4",
     "laminas/laminas-db": "^2.13",
-    "attlaz/project-base": "^1.6.3 | dev-develop"
+    "attlaz/client": "^1.7.7"
   },
   "require-dev": {
     "phpunit/phpunit": "^9.5",

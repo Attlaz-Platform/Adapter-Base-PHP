@@ -3,32 +3,25 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base;
 
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
 use Attlaz\Adapter\Base\RemoteService\SqlRemoteService;
-use Attlaz\Project\App\Config;
-use Attlaz\Project\Connections\AdapterConnectionDefinition;
-use Attlaz\Project\Connections\AdapterFactory;
-use Attlaz\Project\Connections\ConnectionPool;
+use Attlaz\Model\AdapterConnection;
 
-class SqlFactory implements AdapterFactory
+
+class SqlFactory implements AdapterConnectionFactory
 {
-    private ?ConnectionPool $connectionPool;
+    private ?AdapterConnectionPool $connectionPool = null;
 
-    public function __construct(?ConnectionPool $connectionPool = null)
+    public function __construct(AdapterConnectionPool $connectionPool = null)
     {
         $this->connectionPool = $connectionPool;
     }
 
-    public function getDefinitions(Config $config = null): array
-    {
-        return [];
-    }
-
-    public function createAdapterConnection(AdapterConnectionDefinition $adapterConfiguration)
+    public function createAdapterConnection(AdapterConnection $adapterConfiguration): ?AdapterConnectionInstance
     {
         $hostname = $adapterConfiguration->getConfiguration('hostname');
-        if (!\is_null($hostname)) {
-            $hostname = $this->connectionPool->patchConfigValue($hostname);
-        }
         $port = (int)$adapterConfiguration->getConfiguration('port');
 
 

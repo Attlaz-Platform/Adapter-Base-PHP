@@ -3,52 +3,38 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base;
 
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
 use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
-use Attlaz\Project\App\Config;
-use Attlaz\Project\Connections\AdapterConnectionDefinition;
-use Attlaz\Project\Connections\AdapterFactory;
-use Attlaz\Project\Connections\ConnectionPool;
+use Attlaz\Model\AdapterConnection;
 
-class SshFactory implements AdapterFactory
+class SshFactory implements AdapterConnectionFactory
 {
-    private ?ConnectionPool $connectionPool;
+    private ?AdapterConnectionPool $connectionPool = null;
 
-    public function __construct(?ConnectionPool $connectionPool = null)
+    public function __construct(AdapterConnectionPool $connectionPool = null)
     {
         $this->connectionPool = $connectionPool;
     }
 
-    public function getDefinitions(Config $config = null): array
-    {
-        return [];
-    }
 
-    public function createAdapterConnection(AdapterConnectionDefinition $adapterConfiguration)
+    public function createAdapterConnection(AdapterConnection $adapterConfiguration): ?AdapterConnectionInstance
     {
-        // TODO: move this to the connection module itself
         $hostname = $adapterConfiguration->getConfiguration('hostname');
-        if (!\is_null($hostname)) {
-            $hostname = $this->connectionPool->patchConfigValue($hostname);
-        }
 
         $port = (int)$adapterConfiguration->getConfiguration('port');
-//        $port = $this->config->patchConfigValue($port);
-
         $username = $adapterConfiguration->getConfiguration('username');
-//        $username = $this->config->patchConfigValue($username);
 
         $ssh = new SSH2RemoteService($hostname, $port);
 
 
         $keyfile = $adapterConfiguration->getConfiguration('keyfile');
         if (!empty($keyfile)) {
-            $keyfile = $this->connectionPool->patchConfigValue($keyfile);
             $ssh->authenticateWithKeyFile($username, $keyfile);
         } else {
             $password = $adapterConfiguration->getConfiguration('password');
-            if (!\is_null($password)) {
-                $password = $this->connectionPool->patchConfigValue($password);
-            } else {
+            if (\is_null($password)) {
                 throw new \Exception('Unable to authenticate, no password defined');
             }
             $ssh->authenticate($username, $password);
