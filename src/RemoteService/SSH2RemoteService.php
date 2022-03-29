@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
 use Echron\Tools\StringHelper;
@@ -10,7 +11,7 @@ use phpseclib3\Crypt\RSA;
 use phpseclib3\Net\SFTP;
 use phpseclib3\Net\SSH2;
 
-class SSH2RemoteService
+class SSH2RemoteService extends AdapterConnectionInstance
 {
 
     private ?SSH2 $sshClient = null;
@@ -218,9 +219,9 @@ class SSH2RemoteService
 //                }
 
                 if (false) {
-                    $err = $this->sshClient->getStdError();
-                    if ($err !== '') {
-                        \var_dump('ERR: ' . $err);
+                $err = $this->sshClient->getStdError();
+                if ($err !== '') {
+                    \var_dump('ERR: ' . $err);
                     }
                 }
 
@@ -273,7 +274,10 @@ class SSH2RemoteService
 
         $err = $this->sshClient->getStdError();
         if ($err !== '') {
-            \var_dump('ERR: ' . $err);
+//            \var_dump($err);
+//            die('---');
+//            $exception = new \Exception($err);
+//            \var_dump('ERR: ' . $err);
         }
 
         if ($pty) {
@@ -284,7 +288,7 @@ class SSH2RemoteService
         error_reporting($old);
 
         if (!\is_null($exception)) {
-            var_dump($this->sshClient->getLog());
+//            var_dump($this->sshClient->getLog());
             throw  $exception;
         }
 
@@ -375,9 +379,14 @@ class SSH2RemoteService
 
     public function dirExists(string $path): bool
     {
-
         $this->connect();
         return $this->sftpClient->file_exists($path) && $this->sftpClient->is_dir($path);
+    }
+
+    public function linkExists(string $path): bool
+    {
+        $this->connect();
+        return $this->sftpClient->file_exists($path) && $this->sftpClient->is_link($path);
     }
 
     public function delete(string $path, bool $recurse = false): bool

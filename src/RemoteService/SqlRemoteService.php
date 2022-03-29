@@ -3,13 +3,13 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
 use Attlaz\Adapter\Base\RemoteService\Helper\SqlRemoteServiceHelper;
 use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
-use Echron\DataTypes\BasicObject;
 use Echron\Tools\StringHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
@@ -18,7 +18,7 @@ use Laminas\Db\Adapter\Profiler\Profiler;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
-class SqlRemoteService extends BasicObject implements RemoteService
+class SqlRemoteService extends AdapterConnectionInstance implements RemoteService
 {
     use LoggerAwareTrait;
 
@@ -101,7 +101,8 @@ class SqlRemoteService extends BasicObject implements RemoteService
         $this->sshTunnelRemoteHost = $this->host;
         $this->sshTunnelVerbose = $verbose;
     }
-    public function getSSHTunnel():?SSHTunnel
+
+    public function getSSHTunnel(): ?SSHTunnel
     {
         return $this->sshTunnel;
     }
