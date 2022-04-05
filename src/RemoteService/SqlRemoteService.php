@@ -174,13 +174,14 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
                 }
 
                 $cnf = [
-                    'driver'   => 'mysqli',
-                    'database' => $this->database,
-                    'username' => $this->username,
-                    'password' => $this->password,
-                    'hostname' => $this->host,
-                    'port'     => $this->port,
-                    'charset'  => 'utf8',
+                    'driver'         => 'mysqli',
+                    'database'       => $this->database,
+                    'username'       => $this->username,
+                    'password'       => $this->password,
+                    'hostname'       => $this->host,
+                    'port'           => $this->port,
+                    'charset'        => 'utf8',
+                    'driver_options' => $this->driverOptions
                 ];
 
 
@@ -376,5 +377,10 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     public function getClient(): Adapter
     {
         return $this->_client;
+    }
+
+    public function setDriverOptions(array $driverOptions): void
+    {
+        $this->driverOptions = $driverOptions;
     }
 }
