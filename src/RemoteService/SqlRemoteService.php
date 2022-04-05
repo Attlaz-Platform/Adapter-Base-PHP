@@ -44,6 +44,8 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     private string $sshTunnelRemoteHost;
     private bool $sshTunnelVerbose = false;
 
+    private array $driverOptions = [];
+
     function __construct(
         string $database,
         string $username,
