@@ -31,9 +31,27 @@ class SqlFactory implements AdapterConnectionFactory
 
         $sql = new SqlRemoteService($database, $username, $password, $hostname, $port);
 
-        $useSSH = $adapterConfiguration->getConfiguration('ssh');
-        if ($useSSH === 'true' || $useSSH === true) {
-            //TODO: get SSH connection details
+
+        $sshConnectionKey = $adapterConfiguration->getConfiguration('ssh');
+
+        if (!empty($sshConnectionKey)) {
+            try {
+                /** @var AdapterConnection $adapterConfiguration */
+                $adapterConfiguration = $this->connectionPool->getConnectionDefinition($sshConnectionKey);
+
+                // TODO: do we need to add additional validation?
+                $hostname = $adapterConfiguration->getConfiguration('hostname');
+                $port = (int)$adapterConfiguration->getConfiguration('port');
+                $username = $adapterConfiguration->getConfiguration('username');
+                $keyfile = $adapterConfiguration->getConfiguration('keyfile');
+
+                $verbose = true;
+
+                $sql->useSSHTunnel($keyfile, $username, $hostname, $port, $verbose);
+            } catch (\Throwable $ex) {
+                throw new \Exception('Unable to create SQL connection: Unable to get subconnection SSH', 0, $ex);
+            }
+
         }
         return $sql;
     }
