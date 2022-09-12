@@ -219,9 +219,9 @@ class SSH2RemoteService extends AdapterConnectionInstance
 //                }
 
                 if (false) {
-                $err = $this->sshClient->getStdError();
-                if ($err !== '') {
-                    \var_dump('ERR: ' . $err);
+                    $err = $this->sshClient->getStdError();
+                    if ($err !== '') {
+                        \var_dump('ERR: ' . $err);
                     }
                 }
 
@@ -317,7 +317,7 @@ class SSH2RemoteService extends AdapterConnectionInstance
     {
 
         $result = [];
-        $totalOutput = $this->execute('df');
+        $totalOutput = $this->execute('df -k');
 
         $totalOutputLines = \explode(\PHP_EOL, $totalOutput);
 
@@ -340,11 +340,15 @@ class SSH2RemoteService extends AdapterConnectionInstance
                     $diskInformation = new DiskInformation();
                     $diskInformation->fileSystem = $rawDiskInformation['Filesystem'];
                     $diskInformation->mountedOn = $rawDiskInformation['Mounted on'];
+
                     if (isset($rawDiskInformation['1K-blocks'])) {
-                        $diskInformation->sizeBytes = $rawDiskInformation['1K-blocks'] * 1024;
+                        $diskInformation->sizeBytes = (int)$rawDiskInformation['1K-blocks'] * 1024;
                     } else {
                         throw new \Exception('Unable to calculate correct disk size');
                     }
+
+                    // Percentage might be more accurate
+                    $diskInformation->usedBytes = (int)$rawDiskInformation['Used'] * 1024;
 
                     $used = $rawDiskInformation['Use%'];
                     $used = \str_replace('%', '', $used);
