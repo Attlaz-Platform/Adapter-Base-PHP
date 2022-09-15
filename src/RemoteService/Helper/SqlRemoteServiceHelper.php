@@ -16,6 +16,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     use LoggerAwareTrait;
 
     private Adapter $_connection;
+    private bool $_debugQueries = false;
 
 
     public function __construct(Adapter $connection)
@@ -59,7 +60,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     private function _debugQuery(string $query, array $binds = []): void
     {
-        if ($this->logger) {
+        if ($this->_debugQueries && $this->logger !== null) {
             if (count($binds) !== 0) {
                 $query = str_replace('?', '`%s`', $query);
                 $query = vsprintf($query, $binds);
@@ -369,6 +370,16 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     {
         return $this->_connection->getPlatform()
             ->quoteIdentifier($identifier);
+    }
+
+    public function enableDebugQueries(): void
+    {
+        $this->_debugQueries = true;
+    }
+
+    public function disableDebugQueries(): void
+    {
+        $this->_debugQueries = false;
     }
 
 }

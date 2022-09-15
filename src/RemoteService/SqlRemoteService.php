@@ -79,14 +79,20 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
         return $this->connected;
     }
 
-    public function enableDebug()
+    public function enableDebug(): void
     {
         $this->_debugQueries = true;
+        if ($this->_helper !== null) {
+            $this->_helper->enableDebugQueries();
+        }
     }
 
-    public function disableDebug()
+    public function disableDebug(): void
     {
         $this->_debugQueries = false;
+        if ($this->_helper !== null) {
+            $this->_helper->disableDebugQueries();
+        }
     }
 
     public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null, bool $verbose = true)
@@ -198,9 +204,15 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
 
                 $this->_profiler = new Profiler();
                 $this->_client->setProfiler($this->_profiler);
+                // TODO: do we need to dispose of previous helpers?
                 $this->_helper = new SqlRemoteServiceHelper($this->_client);
                 if ($this->logger !== null) {
                     $this->_helper->setLogger($this->logger);
+                }
+                if ($this->_debugQueries) {
+                    $this->_helper->enableDebugQueries();
+                } else {
+                    $this->_helper->disableDebugQueries();
                 }
                 $this->connected = true;
             } catch (\Throwable $ex) {
