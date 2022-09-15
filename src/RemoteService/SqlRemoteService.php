@@ -95,7 +95,7 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
         }
     }
 
-    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null, bool $verbose = true)
+    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null, bool $verbose = true): void
     {
 
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
@@ -115,7 +115,13 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
         return $this->sshTunnel;
     }
 
-    public function query(string $query, array $bind = [])
+    /**
+     * @param string $query
+     * @param array $bind
+     * @return Result
+     * @throws \Throwable
+     */
+    public function query(string $query, array $bind = []): Result
     {
         $this->connect();
 
