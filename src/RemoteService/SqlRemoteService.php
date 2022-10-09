@@ -381,7 +381,7 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     }
 
 
-    public function setLogger(LoggerInterface $logger)
+    public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
         if (!\is_null($this->_helper)) {
