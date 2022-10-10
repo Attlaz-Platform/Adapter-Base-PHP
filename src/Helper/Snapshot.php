@@ -35,7 +35,7 @@ class Snapshot implements \JsonSerializable
 
     public function getTableData(string $tableName): ?array
     {
-        if (\key_exists($tableName, $this->data)) {
+        if (\array_key_exists($tableName, $this->data)) {
             return $this->data[$tableName];
         }
 

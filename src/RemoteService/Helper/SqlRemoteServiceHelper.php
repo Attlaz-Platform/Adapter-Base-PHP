@@ -5,6 +5,7 @@ namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
+use Echron\Tools\StringHelper;
 use Echron\Tools\VarHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
@@ -30,9 +31,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         $result = $this->query($query, $bind);
         //        $statement = $this->_connection->createStatement($query);
         //        $result = $statement->execute($bind);
-        $return = $result->current();
-
-        return $return;
+        return $result->current();
     }
 
 
@@ -67,11 +66,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
 
             $b = PHP_EOL . '    ';
-            $query = str_replace('VALUES', $b . 'VALUES', $query);
-            $query = str_replace('WHEN', $b . 'WHEN', $query);
-            $query = str_replace('WHERE', $b . 'WHERE', $query);
             //            $query = str_replace('VALUES', $b . 'VALUES', $query);
-            $query = str_replace('AND', $b . 'AND', $query);
+            $query = str_replace(array('VALUES', 'WHEN', 'WHERE', 'AND'), array($b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'), $query);
 
             $this->logger->debug($query);
         }
@@ -150,6 +146,9 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         try {
             return $statement->execute();
         } catch (\Exception $ex) {
+            if (StringHelper::startsWith($ex->getMessage(), 'Duplicate entry')) {
+                // TODO: insert entries individually (what if some where already inserted?)
+            }
             if ($this->logger) {
                 $this->logger->error('Unable to insert entries', [
                     'table'   => $table,

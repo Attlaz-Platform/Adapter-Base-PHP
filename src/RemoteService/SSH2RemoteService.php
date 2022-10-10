@@ -46,14 +46,14 @@ class SSH2RemoteService extends AdapterConnectionInstance
         $this->timeout = $timeout;
     }
 
-    public function authenticate(string $username, string $password)
+    public function authenticate(string $username, string $password): void
     {
         $this->username = $username;
         $this->password = $password;
         $this->passwordIsKeyFile = false;
     }
 
-    public function authenticateWithKeyFile(string $username, string $keyFilePath, string $passphrase = null)
+    public function authenticateWithKeyFile(string $username, string $keyFilePath, string $passphrase = null): void
     {
         if (!\file_exists($keyFilePath)) {
             throw new \Exception('Unable to authenticate: key file "' . $keyFilePath . '" does not exist');
@@ -304,9 +304,7 @@ class SSH2RemoteService extends AdapterConnectionInstance
             '\n',
         ], \PHP_EOL, $input);
 
-        $input = trim($input);
-
-        return $input;
+        return trim($input);
     }
 
     /**

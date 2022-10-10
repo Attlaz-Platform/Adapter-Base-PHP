@@ -6,14 +6,15 @@ namespace Attlaz\Adapter\Base\RemoteService;
 use Echron\DataTypes\BasicObject;
 use Echron\IO\Client\Base;
 use Echron\IO\Data\FileStatCollection;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
 abstract class IORemoteService extends BasicObject implements RemoteService
 {
+    use LoggerAwareTrait;
 
     protected bool $connected = false;
     protected Base $client;
-    protected ?LoggerInterface $logger = null;
 
     public function __construct(Base $client)
     {
@@ -93,10 +94,5 @@ abstract class IORemoteService extends BasicObject implements RemoteService
     public function deleteFile(string $remotePath): bool
     {
         return $this->client->deleteFile($remotePath);
-    }
-
-    public function setLogger(LoggerInterface $logger)
-    {
-        $this->logger = $logger;
     }
 }

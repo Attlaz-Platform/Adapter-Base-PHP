@@ -27,7 +27,7 @@ class MysqlHelperRemoveEntityCollection extends BasicCollection
         return $this->fields;
     }
 
-    public function addEntity(MysqlHelperRemoveEntity $entity)
+    public function addEntity(MysqlHelperRemoveEntity $entity): int
     {
         return $this->addToCollection($entity);
     }
