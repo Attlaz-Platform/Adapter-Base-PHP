@@ -4,17 +4,14 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService;
 
 use Echron\DataTypes\BasicObject;
+use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
 abstract class BaseRemoteService extends BasicObject implements RemoteService
 {
-    protected bool $connected = false;
-    protected ?LoggerInterface $logger = null;
+    use LoggerAwareTrait;
 
-    public final function setLogger(LoggerInterface $logger)
-    {
-        $this->logger = $logger;
-    }
+    protected bool $connected = false;
 
     abstract public function getName(): string;
 

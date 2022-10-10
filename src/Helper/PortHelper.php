@@ -22,9 +22,9 @@ class PortHelper
 
     public static function getAvailableLocalPort(): int
     {
-        $port = rand(1024, 65353);
+        $port = random_int(1024, 65353);
         while (!self::isPortAvailable('127.0.0.1', $port)) {
-            $port = rand(1024, 65353);
+            $port = random_int(1024, 65353);
         }
         return $port;
     }

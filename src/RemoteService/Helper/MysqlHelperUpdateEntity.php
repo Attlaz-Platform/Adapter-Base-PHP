@@ -8,7 +8,7 @@ use Echron\Tools\VarHelper;
 
 class MysqlHelperUpdateEntity extends BasicObject
 {
-    const NONE = 'none';
+    public const NONE = 'none';
     private array $keys = [];
     private array $data = [];
 
@@ -18,7 +18,7 @@ class MysqlHelperUpdateEntity extends BasicObject
      * @return void
      * @throws \Exception
      */
-    public function setKey(string $field, $value)
+    public function setKey(string $field, $value): void
     {
         if (!\is_string($value) && !\is_int($value) && !\is_float($value)) {
             throw new \Exception('Unable to set key: must be string or int|float, ' . VarHelper::getType($value) . ' given');
@@ -40,7 +40,7 @@ class MysqlHelperUpdateEntity extends BasicObject
         return array_keys($this->keys);
     }
 
-    public function setData(string $field, $value)
+    public function setData(string $field, $value): void
     {
         if (\is_object($value)) {
             throw new \Exception('Unable to set data: cannot be object, ' . VarHelper::getType($value) . ' given');
@@ -50,7 +50,7 @@ class MysqlHelperUpdateEntity extends BasicObject
 
     public function getData(string $field)
     {
-        if (\key_exists($field, $this->data)) {
+        if (\array_key_exists($field, $this->data)) {
             return $this->data[$field];
         }
 

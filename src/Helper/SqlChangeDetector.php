@@ -159,7 +159,7 @@ class SqlChangeDetector
             if (isset($tableDataB[$i])) {
                 $rowTableB = $tableDataB[$i];
             }
-            if ((\is_null($rowTableA) && !\is_null($rowTableB)) || !\is_null($rowTableA) && \is_null($rowTableB)) {
+            if ((\is_null($rowTableA) && !\is_null($rowTableB)) || (!\is_null($rowTableA) && \is_null($rowTableB))) {
                 $differences[] = [
                     $rowTableA,
                     $rowTableB,

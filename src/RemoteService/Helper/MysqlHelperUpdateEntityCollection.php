@@ -20,7 +20,7 @@ class MysqlHelperUpdateEntityCollection extends BasicCollection
         return $this->table;
     }
 
-    public function addEntity(MysqlHelperUpdateEntity $entity)
+    public function addEntity(MysqlHelperUpdateEntity $entity): int
     {
         return $this->addToCollection($entity);
     }

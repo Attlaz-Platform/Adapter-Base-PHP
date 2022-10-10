@@ -32,7 +32,6 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
 
     private Adapter $_client;
     private ?SqlRemoteServiceHelper $_helper = null;
-    private Profiler $_profiler;
     private bool $_debugQueries = false;
 
 
@@ -46,7 +45,7 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
 
     private array $driverOptions = [];
 
-    function __construct(
+    public function __construct(
         string $database,
         string $username,
         string $password,
@@ -208,8 +207,8 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
                     ->getConnection()
                     ->connect();
 
-                $this->_profiler = new Profiler();
-                $this->_client->setProfiler($this->_profiler);
+                $_profiler = new Profiler();
+                $this->_client->setProfiler($_profiler);
                 // TODO: do we need to dispose of previous helpers?
                 $this->_helper = new SqlRemoteServiceHelper($this->_client);
                 if ($this->logger !== null) {
