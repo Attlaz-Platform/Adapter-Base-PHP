@@ -10,9 +10,11 @@ use Echron\Tools\StringHelper;
 use phpseclib3\Crypt\RSA;
 use phpseclib3\Net\SFTP;
 use phpseclib3\Net\SSH2;
+use Psr\Log\LoggerAwareTrait;
 
 class SSH2RemoteService extends AdapterConnectionInstance
 {
+    use LoggerAwareTrait;
 
     private ?SSH2 $sshClient = null;
     private ?SFTP $sftpClient = null;
@@ -22,14 +24,14 @@ class SSH2RemoteService extends AdapterConnectionInstance
     private int $timeout;
 
     private bool $connected = false;
-    private $lastCommand = null;
+    private ?int $lastCommand = null;
 
     private $reconnectAfterSeconds = 5 * 60;
 
-    private $username;
-    private $password;
+    private ?string $username = null;
+    private ?string $password = null;
     private bool $passwordIsKeyFile = false;
-    private $keyFilePassPhrase = null;
+    private ?string $keyFilePassPhrase = null;
 
     public function __construct(string $host, int $port = 22, int $timeout = 10)
     {
@@ -102,7 +104,7 @@ class SSH2RemoteService extends AdapterConnectionInstance
     public function connect(): bool
     {
         if ($this->connected) {
-            $secondsSinceLastCommand = gmdate('U') - $this->lastCommand;
+            $secondsSinceLastCommand = (int)gmdate('U') - (int)$this->lastCommand;
 
             if ($secondsSinceLastCommand > $this->reconnectAfterSeconds) {
                 //Reconnect
@@ -117,7 +119,7 @@ class SSH2RemoteService extends AdapterConnectionInstance
             $this->connected = $this->auth();
         }
 
-        $this->lastCommand = gmdate('U');
+        $this->lastCommand = (int)gmdate('U');
 
         return $this->connected;
     }
@@ -180,7 +182,10 @@ class SSH2RemoteService extends AdapterConnectionInstance
         int      $timeout = null
     ): string
     {
-        echo 'X [' . $command . ']' . \PHP_EOL;
+        if ($this->logger !== null) {
+            $this->logger->debug('[SSH] execute: ' + $command);
+        }
+        //echo 'X [' . $command . ']' . \PHP_EOL;
 //        if($timeout === 0 ||$timeout === -1)
 //        {
 //            $timeout = 100000;
@@ -197,6 +202,8 @@ class SSH2RemoteService extends AdapterConnectionInstance
         if (!\is_null($timeout)) {
 //            \var_dump('Set timeout ' . $timeout);
             $this->sshClient->setTimeout($timeout);
+        } else {
+            $this->sshClient->setTimeout(0);
         }
         if ($pty) {
             $this->sshClient->enablePTY();
@@ -218,16 +225,17 @@ class SSH2RemoteService extends AdapterConnectionInstance
 //                    $time = time();
 //                }
 
-                if (false) {
-                    $err = $this->sshClient->getStdError();
-                    if ($err !== '') {
-                        \var_dump('ERR: ' . $err);
-                    }
-                }
+//                if (false) {
+//                    $err = $this->sshClient->getStdError();
+//                    if ($err !== '') {
+//                        \var_dump('ERR: ' . $err);
+//                    }
+//                }
 
 
                 $line = $this->cleanLine($line);
                 if ($line !== '') {
+                    //echo 'L: ' . $line . PHP_EOL;
                     $output[] = $line;
 
                     if (!is_null($outputCallback) && \is_callable($outputCallback)) {
@@ -239,14 +247,16 @@ class SSH2RemoteService extends AdapterConnectionInstance
 
             $result = $this->sshClient->exec($command, $callback);
 
+            //var_dump($this->sshClient->isTimeout());
             if ($pty) {
                 $hasMore = true;
                 while ($hasMore) {
                     $data = $this->sshClient->read();
-//                    \var_dump($data);
+                    //\var_dump($data);
 //                    $hasMore = $data !== null;
 //                    echo 'X ' . $data . \PHP_EOL;
 
+                    // echo 'D ' . $data . PHP_EOL;
                     if (!is_null($outputCallback) && \is_callable($outputCallback)) {
                         $outputCallback($data);
                     }
@@ -255,6 +265,12 @@ class SSH2RemoteService extends AdapterConnectionInstance
 
                 }
             }
+
+
+            if ($this->sshClient->isTimeout()) {
+                $exception = new \Exception('Unable to execute command (Timeout error)');
+            }
+
             if (!$result) {
                 if (ExceptionHelper::hasLastError()) {
                     $exception = ExceptionHelper::getLastError();
