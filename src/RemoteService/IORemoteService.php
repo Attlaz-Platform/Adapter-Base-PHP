@@ -7,7 +7,6 @@ use Echron\DataTypes\BasicObject;
 use Echron\IO\Client\Base;
 use Echron\IO\Data\FileStatCollection;
 use Psr\Log\LoggerAwareTrait;
-use Psr\Log\LoggerInterface;
 
 abstract class IORemoteService extends BasicObject implements RemoteService
 {
@@ -93,6 +92,7 @@ abstract class IORemoteService extends BasicObject implements RemoteService
 
     public function deleteFile(string $remotePath): bool
     {
-        return $this->client->deleteFile($remotePath);
+        $this->connect();
+        return $this->client->delete($remotePath);
     }
 }

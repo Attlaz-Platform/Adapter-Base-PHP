@@ -183,7 +183,7 @@ class SSH2RemoteService extends AdapterConnectionInstance
     ): string
     {
         if ($this->logger !== null) {
-            $this->logger->debug('[SSH] execute: ' + $command);
+            $this->logger->debug('[SSH] execute: ' . $command);
         }
         //echo 'X [' . $command . ']' . \PHP_EOL;
 //        if($timeout === 0 ||$timeout === -1)
