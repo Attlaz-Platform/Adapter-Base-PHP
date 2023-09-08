@@ -22,7 +22,7 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
 {
     use LoggerAwareTrait;
 
-    protected $lastQuery = null;
+    protected ?string $lastQuery = null;
     protected bool $connected = false;
     protected int $port;
     protected string $host;
@@ -43,7 +43,8 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     private string $sshTunnelRemoteHost;
     private bool $sshTunnelVerbose = false;
 
-    private array $driverOptions = [];
+    private ?array $options = null;
+    private ?array $driverOptions = null;
 
     public function __construct(
         string $database,
@@ -156,11 +157,11 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     {
         if ($this->connected) {
             $reconnectAfter = 20;
-            $secondsSinceLaste = gmdate('U') - $this->lastQuery;
+            $secondsSinceLastQuery = gmdate('U') - $this->lastQuery;
 
-            if ($secondsSinceLaste > $reconnectAfter) {
+            if ($secondsSinceLastQuery > $reconnectAfter) {
                 if ($this->logger) {
-                    $this->logger->info('Last query was ' . $secondsSinceLaste . ' seconds ago, reconnecting');
+                    $this->logger->info('Last query was ' . $secondsSinceLastQuery . ' seconds ago, reconnecting');
                 }
                 //Reconnect
                 $this->connected = false;
@@ -185,15 +186,21 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
                 }
 
                 $cnf = [
-                    'driver'         => 'mysqli',
-                    'database'       => $this->database,
-                    'username'       => $this->username,
-                    'password'       => $this->password,
-                    'hostname'       => $this->host,
-                    'port'           => $this->port,
-                    'charset'        => 'utf8',
-                    'driver_options' => $this->driverOptions
+                    'driver'   => 'mysqli',
+                    'database' => $this->database,
+                    'username' => $this->username,
+                    'password' => $this->password,
+                    'hostname' => $this->host,
+                    'port'     => $this->port,
+                    'charset'  => 'utf8'
                 ];
+
+                if ($this->options !== null) {
+                    $cnf['options'] = $this->options;
+                }
+                if ($this->driverOptions !== null) {
+                    $cnf['driver_options'] = $this->driverOptions;
+                }
 
 
                 if (!\is_null($sshTunnelConnection)) {
@@ -394,6 +401,11 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     public function getClient(): Adapter
     {
         return $this->_client;
+    }
+
+    public function setOptions(array $options): void
+    {
+        $this->options = $options;
     }
 
     public function setDriverOptions(array $driverOptions): void
