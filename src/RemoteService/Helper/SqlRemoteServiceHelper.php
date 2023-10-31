@@ -67,7 +67,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
             $b = PHP_EOL . '    ';
             //            $query = str_replace('VALUES', $b . 'VALUES', $query);
-            $query = str_replace(array('VALUES', 'WHEN', 'WHERE', 'AND'), array($b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'), $query);
+            $query = str_replace(['VALUES', 'WHEN', 'WHERE', 'AND'], [$b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'], $query);
 
             $this->logger->debug($query);
         }
@@ -84,7 +84,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return $result;
     }
 
-    public function insert(string $table, array $entries): ResultInterface
+    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): ResultInterface
     {
         if (count($entries) === 0) {
             throw new  \Exception('Entries are empty');
@@ -131,7 +131,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $values[] = '(' . implode(',', $q) . ')';
         }
         $strValues = implode(',', $values);
-        $addIgnoreFlag = false;
+
         if ($addIgnoreFlag) {
             $query = 'INSERT IGNORE INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
         } else {
@@ -151,9 +151,9 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
             if ($this->logger) {
                 $this->logger->error('Unable to insert entries', [
-                    'table'   => $table,
+                    'table' => $table,
                     'entries' => $entries,
-                    'ex'      => $ex,
+                    'ex' => $ex,
                 ]);
             }
             $this->_debugQuery($query);
@@ -244,10 +244,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             } catch (\Throwable $ex) {
                 if ($this->logger) {
                     $this->logger->error('Unable to remove entries', [
-                        'table'   => $removeEntries->getTable(),
+                        'table' => $removeEntries->getTable(),
                         'entries' => $removeEntries->getIterator()
                             ->getArrayCopy(),
-                        'ex'      => $ex,
+                        'ex' => $ex,
                     ]);
                 }
                 $this->_debugQuery($query);
@@ -348,10 +348,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             } catch (\Throwable $ex) {
                 if ($this->logger) {
                     $this->logger->error('Unable to update entries', [
-                        'table'   => $updateEntries->getTable(),
+                        'table' => $updateEntries->getTable(),
                         'entries' => $updateEntries->getIterator()
                             ->getArrayCopy(),
-                        'ex'      => $ex,
+                        'ex' => $ex,
                     ]);
                 }
                 $this->_debugQuery($query);

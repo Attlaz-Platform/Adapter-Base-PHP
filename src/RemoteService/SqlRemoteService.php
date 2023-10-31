@@ -186,13 +186,13 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
                 }
 
                 $cnf = [
-                    'driver'   => 'mysqli',
+                    'driver' => 'mysqli',
                     'database' => $this->database,
                     'username' => $this->username,
                     'password' => $this->password,
                     'hostname' => $this->host,
-                    'port'     => $this->port,
-                    'charset'  => 'utf8'
+                    'port' => $this->port,
+                    'charset' => 'utf8',
                 ];
 
                 if ($this->options !== null) {
@@ -294,11 +294,11 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     /**
      * @throws \Exception
      */
-    public function insert(string $table, array $entries): Result
+    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): Result
     {
         $this->connect();
         //
-        $queryResult = $this->_helper->insert($table, $entries);
+        $queryResult = $this->_helper->insert($table, $entries, $addIgnoreFlag);
 
         return $this->_formatResult($queryResult);
     }
