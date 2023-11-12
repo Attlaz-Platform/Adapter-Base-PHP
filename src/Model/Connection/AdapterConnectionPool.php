@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\Model\Connection;
 
-use Attlaz\Model\AdapterConnection;
+use Attlaz\Model\AdapterConnection as AdapterConnectionDefinition;
 
 interface AdapterConnectionPool
 {
-    public function getConnection(string $key): ?AdapterConnectionInstance;
+    public function getConnection(string $key): AdapterConnectionInstance|null;
 
-    public function getConnectionDefinition(string $connectionKey): ?AdapterConnection;
+    public function getConnectionDefinition(string $connectionKey): AdapterConnectionDefinition|null;
 }

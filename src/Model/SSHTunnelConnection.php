@@ -6,7 +6,7 @@ namespace Attlaz\Adapter\Base\Model;
 class SSHTunnelConnection
 {
     public string $localHost;
-    public ?int $localPort = null;
+    public int|null $localPort = null;
 
     public string $remoteHost;
     public int $remotePort;

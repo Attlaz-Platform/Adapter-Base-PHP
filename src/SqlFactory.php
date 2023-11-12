@@ -12,11 +12,10 @@ use Attlaz\Model\AdapterConnection;
 
 class SqlFactory implements AdapterConnectionFactory
 {
-    private ?AdapterConnectionPool $connectionPool = null;
 
-    public function __construct(AdapterConnectionPool $connectionPool = null)
+
+    public function __construct(private readonly AdapterConnectionPool|null $connectionPool = null)
     {
-        $this->connectionPool = $connectionPool;
     }
 
     public function createAdapterConnection(AdapterConnection $adapterConfiguration): ?AdapterConnectionInstance

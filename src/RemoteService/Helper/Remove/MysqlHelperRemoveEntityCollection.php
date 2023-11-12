@@ -7,14 +7,11 @@ use Echron\DataTypes\BasicCollection;
 
 class MysqlHelperRemoveEntityCollection extends BasicCollection
 {
-    private string $table;
-    private array $fields;
 
-    public function __construct(string $table, array $fields)
+    public function __construct(private readonly string $table, private readonly array $fields)
     {
         parent::__construct();
-        $this->table = $table;
-        $this->fields = $fields;
+
     }
 
     public function getTable(): string

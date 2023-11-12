@@ -10,34 +10,29 @@ use Echron\Tools\VarHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class SqlRemoteServiceHelper implements LoggerAwareInterface
 {
-    use LoggerAwareTrait;
+    private LoggerInterface|null $logger = null;
 
-    private Adapter $_connection;
+
     private bool $_debugQueries = false;
 
 
-    public function __construct(Adapter $connection)
+    public function __construct(private readonly Adapter $connection)
     {
-        $this->_connection = $connection;
-        $this->logger = null;
     }
 
-    public function fetchOne(string $query, array $bind = [])
+    public function fetchOne(string $query, array $bind = []): mixed
     {
-        $result = $this->query($query, $bind);
-        //        $statement = $this->_connection->createStatement($query);
-        //        $result = $statement->execute($bind);
-        return $result->current();
+        return $this->query($query, $bind)->current();
     }
 
 
     public function query(string $query, array $bind = []): ResultInterface
     {
-        $statement = $this->_connection->createStatement($query);
+        $statement = $this->connection->createStatement($query);
         $result = null;
 
         $this->_debugQuery($query, $bind);
@@ -45,7 +40,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
             $result = $statement->execute($bind);
         } catch (\Throwable $ex) {
-            if ($this->logger) {
+            if ($this->logger !== null) {
                 $this->logger->error('Unable to execute query', ['ex' => $ex]);
             }
 
@@ -90,7 +85,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             throw new  \Exception('Entries are empty');
         }
         //Create query
-        $platform = $this->_connection->getPlatform();
+        $platform = $this->connection->getPlatform();
         /*
          * Format table
          */
@@ -142,7 +137,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         // '.$table.'  ('.$strFields.') VALUES '.$strValues.';';
 
         $this->_debugQuery($query);
-        $statement = $this->_connection->createStatement($query);
+        $statement = $this->connection->createStatement($query);
         try {
             return $statement->execute();
         } catch (\Exception $ex) {
@@ -164,7 +159,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     public function quoteIdentifiers(array $identifiers): array
     {
         foreach ($identifiers as &$identifier) {
-            $identifier = $this->_connection->getPlatform()
+            $identifier = $this->connection->getPlatform()
                 ->quoteIdentifier($identifier);
         }
 
@@ -180,7 +175,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return $values;
     }
 
-    public function quoteValue($value)
+    public function quoteValue(string|null|bool|int|float $value): string
     {
         if ($value === null) {
             return 'NULL';
@@ -193,7 +188,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
         }
 
-        return $this->_connection->getPlatform()->quoteValue($value);
+        return $this->connection->getPlatform()->quoteValue($value);
 
     }
 
@@ -203,9 +198,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             if ($this->logger) {
                 $this->logger->warning('No entities to remove');
             }
-
             return true;
-            throw new \Exception('No entities to remove');
         }
 
         $chunkSize = 10000;
@@ -236,7 +229,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $query = 'DELETE FROM `' . $removeEntries->getTable() . '` WHERE ' . $whereFields . ' IN(' . implode(', ', $queryParts) . ');';
 
             $this->_debugQuery($query);
-            $statement = $this->_connection->createStatement($query);
+            $statement = $this->connection->createStatement($query);
             $result = null;
             try {
                 //TODO: do something with the result
@@ -264,9 +257,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             if ($this->logger) {
                 $this->logger->warning('No entities to update');
             }
-
             return true;
-            throw new \Exception('No entities to update');
         }
 
         //TODO: make this dependable on the amount of fields to update ($chunksize = $maxupdatesperquery/$fieldstoupdate)
@@ -339,7 +330,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
             $query .= ' WHERE ' . implode(' AND ', $delimiters) . ';';
             $this->_debugQuery($query);
-            $statement = $this->_connection->createStatement($query);
+            $statement = $this->connection->createStatement($query);
 
             $result = null;
             try {
@@ -367,7 +358,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function quoteIdentifier(string $identifier): string
     {
-        return $this->_connection->getPlatform()
+        return $this->connection->getPlatform()
             ->quoteIdentifier($identifier);
     }
 
@@ -381,4 +372,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         $this->_debugQueries = false;
     }
 
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+    }
 }

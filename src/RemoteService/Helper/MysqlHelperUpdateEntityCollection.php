@@ -7,12 +7,10 @@ use Echron\DataTypes\BasicCollection;
 
 class MysqlHelperUpdateEntityCollection extends BasicCollection
 {
-    private string $table;
 
-    public function __construct(string $table)
+    public function __construct(private readonly string $table)
     {
         parent::__construct();
-        $this->table = $table;
     }
 
     public function getTable(): string

@@ -14,9 +14,9 @@ class AdapterRegistrar
             throw new \LogicException($adapterId . '\' from \'' . $path . '\' '
                 . 'has been already defined in \'' . self::$adapters[$formattedAdapterId] . '\'.'
             );
-        } else {
-            self::$adapters[$formattedAdapterId] = ['path' => str_replace('\\', '/', $path), 'factory' => $factoryClassName];
         }
+
+        self::$adapters[$formattedAdapterId] = ['path' => str_replace('\\', '/', $path), 'factory' => $factoryClassName];
     }
 
     public static function getFactoryClassName(string $adapterId): ?string

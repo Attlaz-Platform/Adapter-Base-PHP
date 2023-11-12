@@ -1,11 +1,12 @@
 <?php
+declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\Helper;
 
 class Snapshot implements \JsonSerializable
 {
-    private $name;
-    private $data;
+    private string $name;
+    private array $data;
 
     public function __construct(string $name, array $data)
     {

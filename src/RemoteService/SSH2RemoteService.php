@@ -90,9 +90,9 @@ class SSH2RemoteService extends AdapterConnectionInstance
 //            \var_dump($log);
             if (StringHelper::startsWith($error, 'SSH_MSG_USERAUTH_FAILURE')) {
                 throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
-            } else {
-                throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
             }
+
+            throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
 
         }
 
@@ -145,9 +145,7 @@ class SSH2RemoteService extends AdapterConnectionInstance
         $downloaded = $this->sftpClient->get($remoteFile, $localFile);
 
         if (!$downloaded) {
-            throw new \Exception($this->sftpClient->getLastSFTPError());
-            echo 'File not downloaded: ' . $this->sftpClient->getLastSFTPError() . \PHP_EOL;
-
+            throw new \Exception('File not downloaded: ' . $this->sftpClient->getLastSFTPError());
         }
 
         return $downloaded;
@@ -160,9 +158,7 @@ class SSH2RemoteService extends AdapterConnectionInstance
         $uploaded = $this->sftpClient->put($remoteFile, $localFile, SFTP::SOURCE_LOCAL_FILE);
 
         if (!$uploaded) {
-            throw new \Exception($this->sftpClient->getLastSFTPError());
-            echo 'File not uploaded: ' . $this->sftpClient->getLastSFTPError() . \PHP_EOL;
-
+            throw new \Exception('File not uploaded: ' . $this->sftpClient->getLastSFTPError());
         }
         return $uploaded;
     }

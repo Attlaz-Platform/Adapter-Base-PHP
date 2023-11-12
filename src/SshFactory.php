@@ -11,15 +11,15 @@ use Attlaz\Model\AdapterConnection;
 
 class SshFactory implements AdapterConnectionFactory
 {
-    private ?AdapterConnectionPool $connectionPool = null;
 
-    public function __construct(AdapterConnectionPool $connectionPool = null)
+
+    public function __construct(private readonly AdapterConnectionPool|null $connectionPool = null)
     {
-        $this->connectionPool = $connectionPool;
+
     }
 
 
-    public function createAdapterConnection(AdapterConnection $adapterConfiguration): ?AdapterConnectionInstance
+    public function createAdapterConnection(AdapterConnection $adapterConfiguration): AdapterConnectionInstance|null
     {
         $hostname = $adapterConfiguration->getConfiguration('hostname');
 

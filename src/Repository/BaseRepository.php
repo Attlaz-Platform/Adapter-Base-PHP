@@ -14,17 +14,9 @@ abstract class BaseRepository extends BasicObject implements LoggerAwareInterfac
 {
     use LoggerAwareTrait;
 
-    protected $_remoteService;
-    /**
-     * Cache repository
-     * @var CacheInterface
-     */
-    protected $_cacheRepository;
 
-    public function __construct(RemoteService $remoteService, CacheInterface $cache = null, LoggerInterface $logger = null)
+    public function __construct(protected RemoteService|null $_remoteService, protected CacheInterface|null $_cacheRepository = null, LoggerInterface $logger = null)
     {
-        $this->_remoteService = $remoteService;
-        $this->_cacheRepository = $cache;
         $this->logger = $logger;
     }
 
