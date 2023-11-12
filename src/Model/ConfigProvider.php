@@ -5,5 +5,5 @@ namespace Attlaz\Adapter\Base\Model;
 
 interface ConfigProvider
 {
-    public function get(string $key, string|null $datatype): mixed;
+    public function get(string $key, string|null $datatype = null): mixed;
 }
