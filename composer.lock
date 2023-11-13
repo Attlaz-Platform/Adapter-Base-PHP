@@ -8,16 +8,16 @@
     "packages": [
         {
             "name": "attlaz/client",
-            "version": "1.9.7",
+            "version": "1.9.8",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Attlaz-Platform/PHP-Client.git",
-                "reference": "abb721dba149d8aad0fd59a98fc6e5d08b987a09"
+                "reference": "85a87246d2b1c732f157790c5a0e256f52f76ed8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Attlaz-Platform/PHP-Client/zipball/abb721dba149d8aad0fd59a98fc6e5d08b987a09",
-                "reference": "abb721dba149d8aad0fd59a98fc6e5d08b987a09",
+                "url": "https://api.github.com/repos/Attlaz-Platform/PHP-Client/zipball/85a87246d2b1c732f157790c5a0e256f52f76ed8",
+                "reference": "85a87246d2b1c732f157790c5a0e256f52f76ed8",
                 "shasum": ""
             },
             "require": {
@@ -40,7 +40,7 @@
             "license": [
                 "MIT"
             ],
-            "description": "Attlaz PHP Client | Attlaz iPaas solutions & tools for cloud connected businesses, automation and scaling",
+            "description": "Attlaz PHP Client | Attlaz - solutions & tools for cloud connected businesses, automation and scaling",
             "homepage": "https://attlaz.com",
             "keywords": [
                 "Connection",
@@ -50,9 +50,9 @@
             ],
             "support": {
                 "issues": "https://github.com/Attlaz-Platform/PHP-Client/issues",
-                "source": "https://github.com/Attlaz-Platform/PHP-Client/tree/1.9.7"
+                "source": "https://github.com/Attlaz-Platform/PHP-Client/tree/1.9.8"
             },
-            "time": "2023-02-16T16:17:26+00:00"
+            "time": "2023-11-13T12:26:00+00:00"
         },
         {
             "name": "echron/datatypes",

@@ -28,7 +28,7 @@ class SqlFactory implements AdapterConnectionFactory
         $password = $adapterConfiguration->getConfiguration('password');
         $username = $adapterConfiguration->getConfiguration('username');
 
-        $sql = new SqlRemoteService($database, $username, $password, $hostname, $port);
+        $sql = new SqlRemoteService($adapterConfiguration->getId(), $adapterConfiguration->getName(), $database, $username, $password, $hostname, $port);
 
 
         $sshConnectionKey = $adapterConfiguration->getConfiguration('ssh');

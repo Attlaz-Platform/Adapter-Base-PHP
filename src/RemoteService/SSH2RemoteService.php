@@ -33,8 +33,9 @@ class SSH2RemoteService extends AdapterConnectionInstance
     private bool $passwordIsKeyFile = false;
     private ?string $keyFilePassPhrase = null;
 
-    public function __construct(string $host, int $port = 22, int $timeout = 10)
+    public function __construct(string $id, string $name, string $host, int $port = 22, int $timeout = 10)
     {
+        parent::__construct($id, $name);
 //        if (!\defined('NET_SSH2_CHANNEL_KEEP_ALIVE')) {
 //            \define('NET_SSH2_CHANNEL_KEEP_ALIVE', 100);
 //        }

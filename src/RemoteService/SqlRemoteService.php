@@ -48,6 +48,8 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     private array|null $driverOptions = null;
 
     public function __construct(
+        string $id,
+        string $name,
         string $database,
         string $username,
         string $password,
@@ -55,6 +57,7 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
         int    $port = 3306
     )
     {
+        parent::__construct($id, $name);
         $this->database = $database;
         $this->username = $username;
         $this->password = $password;

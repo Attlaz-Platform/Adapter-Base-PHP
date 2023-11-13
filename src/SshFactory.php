@@ -26,7 +26,7 @@ class SshFactory implements AdapterConnectionFactory
         $port = (int)$adapterConfiguration->getConfiguration('port');
         $username = $adapterConfiguration->getConfiguration('username');
 
-        $ssh = new SSH2RemoteService($hostname, $port);
+        $ssh = new SSH2RemoteService($adapterConfiguration->getId(), $adapterConfiguration->getName(), $hostname, $port);
 
 
         $keyfile = $adapterConfiguration->getConfiguration('keyfile');
