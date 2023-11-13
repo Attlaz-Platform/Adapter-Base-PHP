@@ -6,7 +6,5 @@ namespace Attlaz\Adapter\Base\Model;
 
 interface AdapterFactory
 {
-    public function has(string $key): bool;
-
     public function getDefinitions(ConfigProvider $config = null): array;
 }
