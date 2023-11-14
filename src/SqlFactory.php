@@ -6,7 +6,6 @@ namespace Attlaz\Adapter\Base;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
-use Attlaz\Adapter\Base\RemoteService\SqlRemoteService;
 use Attlaz\Model\AdapterConnection;
 
 
@@ -28,7 +27,7 @@ class SqlFactory implements AdapterConnectionFactory
         $password = $adapterConfiguration->getConfiguration('password');
         $username = $adapterConfiguration->getConfiguration('username');
 
-        $sql = new SqlRemoteService($adapterConfiguration->getId(), $adapterConfiguration->getName(), $database, $username, $password, $hostname, $port);
+        $sql = new SqlConnection($adapterConfiguration->getId(), $adapterConfiguration->getName(), $database, $username, $password, $hostname, $port);
 
 
         $sshConnectionKey = $adapterConfiguration->getConfiguration('ssh');

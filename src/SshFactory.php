@@ -6,7 +6,6 @@ namespace Attlaz\Adapter\Base;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
-use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
 use Attlaz\Model\AdapterConnection;
 
 class SshFactory implements AdapterConnectionFactory
@@ -26,7 +25,7 @@ class SshFactory implements AdapterConnectionFactory
         $port = (int)$adapterConfiguration->getConfiguration('port');
         $username = $adapterConfiguration->getConfiguration('username');
 
-        $ssh = new SSH2RemoteService($adapterConfiguration->getId(), $adapterConfiguration->getName(), $hostname, $port);
+        $ssh = new SshConnection($adapterConfiguration->getId(), $adapterConfiguration->getName(), $hostname, $port);
 
 
         $keyfile = $adapterConfiguration->getConfiguration('keyfile');

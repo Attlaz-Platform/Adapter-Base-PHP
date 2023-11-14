@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
-use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
@@ -17,7 +16,7 @@ use Laminas\Db\Adapter\Exception\RuntimeException;
 use Laminas\Db\Adapter\Profiler\Profiler;
 use Psr\Log\LoggerInterface;
 
-class SqlRemoteService extends AdapterConnectionInstance implements RemoteService
+class SqlRemoteService implements RemoteService
 {
 
 
@@ -48,8 +47,6 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     private array|null $driverOptions = null;
 
     public function __construct(
-        string $id,
-        string $name,
         string $database,
         string $username,
         string $password,
@@ -57,7 +54,6 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
         int    $port = 3306
     )
     {
-        parent::__construct($id, $name);
         $this->database = $database;
         $this->username = $username;
         $this->password = $password;
