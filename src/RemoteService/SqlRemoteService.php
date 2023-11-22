@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
-use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
@@ -15,14 +14,13 @@ use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
 use Laminas\Db\Adapter\Exception\RuntimeException;
 use Laminas\Db\Adapter\Profiler\Profiler;
-use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
-class SqlRemoteService extends AdapterConnectionInstance implements RemoteService
+class SqlRemoteService implements RemoteService
 {
-    use LoggerAwareTrait;
 
-    protected ?string $lastQuery = null;
+
+    protected string|null $lastQuery = null;
     protected bool $connected = false;
     protected int $port;
     protected string $host;
@@ -31,20 +29,22 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     protected string $database;
 
     private Adapter $_client;
-    private ?SqlRemoteServiceHelper $_helper = null;
+    private SqlRemoteServiceHelper|null $_helper = null;
+
+    private LoggerInterface|null $logger = null;
     private bool $_debugQueries = false;
 
 
-    private ?SSHTunnel $sshTunnel = null;
+    private SSHTunnel|null $sshTunnel = null;
 
-    private ?int $sshTunnelLocalPort = null;
+    private int|null $sshTunnelLocalPort = null;
     private string $sshTunnelLocalHost;
     private int $sshTunnelRemotePort;
     private string $sshTunnelRemoteHost;
     private bool $sshTunnelVerbose = false;
 
-    private ?array $options = null;
-    private ?array $driverOptions = null;
+    private array|null $options = null;
+    private array|null $driverOptions = null;
 
     public function __construct(
         string $database,
@@ -138,12 +138,12 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
                 // the server
                 //TODO: should we reconnect immediately or wait a second
                 return $this->query($query, $bind);
-            } else {
-                if ($this->logger) {
-                    $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
-                }
-                throw $ex;
             }
+
+            if ($this->logger) {
+                $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
+            }
+            throw $ex;
         }
     }
 
@@ -186,13 +186,13 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
                 }
 
                 $cnf = [
-                    'driver'   => 'mysqli',
+                    'driver' => 'mysqli',
                     'database' => $this->database,
                     'username' => $this->username,
                     'password' => $this->password,
                     'hostname' => $this->host,
-                    'port'     => $this->port,
-                    'charset'  => 'utf8'
+                    'port' => $this->port,
+                    'charset' => 'utf8',
                 ];
 
                 if ($this->options !== null) {
@@ -241,21 +241,21 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
      * @param array|ResultInterface|bool $mysqlResult
      * @return Result
      */
-    private function _formatResult($mysqlResult): Result
+    private function _formatResult(array|ResultInterface|bool $mysqlResult): Result
     {
         $affectedRows = 0;
         $data = [];
         if (is_array($mysqlResult)) {
-            $data = $mysqlResult;
-        } else {
-            if ($mysqlResult instanceof ResultInterface) {
-                $affectedRows = $mysqlResult->getAffectedRows();
-                if ($mysqlResult->isQueryResult()) {
-                    foreach ($mysqlResult as $resultItem) {
-                        $data[] = $resultItem;
-                    }
+            return new Result($affectedRows, $mysqlResult);
+        }
+        if ($mysqlResult instanceof ResultInterface) {
+            $affectedRows = $mysqlResult->getAffectedRows();
+            if ($mysqlResult->isQueryResult()) {
+                foreach ($mysqlResult as $resultItem) {
+                    $data[] = $resultItem;
                 }
             }
+            return new Result($affectedRows, $data);
         }
 
         return new Result($affectedRows, $data);
@@ -267,9 +267,12 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     }
 
     /**
+     * @param string $query
+     * @param array $bind
+     * @return mixed
      * @throws \Exception
      */
-    public function fetchOne(string $query, array $bind = [])
+    public function fetchOne(string $query, array $bind = []): mixed
     {
         $result = $this->fetchAll($query, $bind);
         if (count($result->data) === 1) {
@@ -294,11 +297,11 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     /**
      * @throws \Exception
      */
-    public function insert(string $table, array $entries): Result
+    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): Result
     {
         $this->connect();
         //
-        $queryResult = $this->_helper->insert($table, $entries);
+        $queryResult = $this->_helper->insert($table, $entries, $addIgnoreFlag);
 
         return $this->_formatResult($queryResult);
     }
@@ -349,7 +352,7 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     /**
      * @throws \Exception
      */
-    public function quoteValue($value)
+    public function quoteValue(string $value): string
     {
         $this->connect();
 
@@ -369,7 +372,7 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     /**
      * @throws \Exception
      */
-    public function getLastInsertId()
+    public function getLastInsertId(): mixed
     {
         $this->connect();
 
@@ -412,4 +415,6 @@ class SqlRemoteService extends AdapterConnectionInstance implements RemoteServic
     {
         $this->driverOptions = $driverOptions;
     }
+
+
 }

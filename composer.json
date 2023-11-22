@@ -1,29 +1,31 @@
 {
   "name": "attlaz/adapter-base",
+  "homepage": "https://attlaz.com",
   "description": "Base adapter as building block and tool collection for Attlaz adapters",
   "authors": [
     {
       "name": "Stijn Duynslaeger",
-      "email": "stijn@echron.be"
+      "email": "stijn@echron.com",
+      "homepage": "https://echron.com"
     }
   ],
   "license": "proprietary",
   "support": {
-    "email": "info@attlaz.com",
+    "email": "support@attlaz.com",
     "docs": "https://docs.attlaz.com/"
   },
   "require": {
     "php": "^8.1",
     "echron/datatypes": "^1.4",
-    "echron/tools": "^1.4",
-    "echron/io": "^1.5.4",
-    "laminas/laminas-db": "^2.13",
-    "attlaz/client": "^1.9.0",
+    "echron/tools": "^1.6",
+    "echron/io": "^1.6",
+    "laminas/laminas-db": "^2.18",
+    "attlaz/client": "^1.11.0",
     "psr/log": "^1 | ^2 | ^3",
     "ext-json": "*"
   },
   "require-dev": {
-    "phpunit/phpunit": "^9.5",
+    "phpunit/phpunit": "^10.4",
     "monolog/monolog": "^3.0",
     "bramus/monolog-colored-line-formatter": "^3.1.1",
     "phpmd/phpmd": "^2.12.0",
@@ -41,12 +43,6 @@
   },
   "autoload-dev": {
   },
-  "repositories": [
-    {
-      "type": "composer",
-      "url": "https://repo.attlaz.com/"
-    }
-  ],
   "minimum-stability": "dev",
   "prefer-stable": true,
   "scripts": {

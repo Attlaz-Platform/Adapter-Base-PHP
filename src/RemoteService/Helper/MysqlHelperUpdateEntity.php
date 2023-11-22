@@ -18,7 +18,7 @@ class MysqlHelperUpdateEntity extends BasicObject
      * @return void
      * @throws \Exception
      */
-    public function setKey(string $field, $value): void
+    public function setKey(string $field, string|int|float $value): void
     {
         if (!\is_string($value) && !\is_int($value) && !\is_float($value)) {
             throw new \Exception('Unable to set key: must be string or int|float, ' . VarHelper::getType($value) . ' given');
@@ -26,7 +26,7 @@ class MysqlHelperUpdateEntity extends BasicObject
         $this->keys[$field] = $value;
     }
 
-    public function getKey(string $field)
+    public function getKey(string $field): string|int|float
     {
         if (isset($this->keys[$field])) {
             return $this->keys[$field];
@@ -40,15 +40,12 @@ class MysqlHelperUpdateEntity extends BasicObject
         return array_keys($this->keys);
     }
 
-    public function setData(string $field, $value): void
+    public function setData(string $field, array|string|float|int|bool $value): void
     {
-        if (\is_object($value)) {
-            throw new \Exception('Unable to set data: cannot be object, ' . VarHelper::getType($value) . ' given');
-        }
         $this->data[$field] = $value;
     }
 
-    public function getData(string $field)
+    public function getData(string $field): array|string|float|int|bool
     {
         if (\array_key_exists($field, $this->data)) {
             return $this->data[$field];

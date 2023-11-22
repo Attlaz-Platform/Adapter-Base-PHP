@@ -3,37 +3,36 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base;
 
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionDefinition;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
-use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
-use Attlaz\Model\AdapterConnection;
 
 class SshFactory implements AdapterConnectionFactory
 {
-    private ?AdapterConnectionPool $connectionPool = null;
 
-    public function __construct(AdapterConnectionPool $connectionPool = null)
+
+    public function __construct(private readonly AdapterConnectionPool|null $connectionPool = null)
     {
-        $this->connectionPool = $connectionPool;
+
     }
 
 
-    public function createAdapterConnection(AdapterConnection $adapterConfiguration): ?AdapterConnectionInstance
+    public function createAdapterConnection(AdapterConnectionDefinition $adapterConnectionDefinition): AdapterConnectionInstance|null
     {
-        $hostname = $adapterConfiguration->getConfiguration('hostname');
+        $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
 
-        $port = (int)$adapterConfiguration->getConfiguration('port');
-        $username = $adapterConfiguration->getConfiguration('username');
+        $port = (int)$adapterConnectionDefinition->getConfiguration('port');
+        $username = $adapterConnectionDefinition->getConfiguration('username');
 
-        $ssh = new SSH2RemoteService($hostname, $port);
+        $ssh = new SshConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $hostname, $port);
 
 
-        $keyfile = $adapterConfiguration->getConfiguration('keyfile');
+        $keyfile = $adapterConnectionDefinition->getConfiguration('keyfile');
         if (!empty($keyfile)) {
             $ssh->authenticateWithKeyFile($username, $keyfile);
         } else {
-            $password = $adapterConfiguration->getConfiguration('password');
+            $password = $adapterConnectionDefinition->getConfiguration('password');
             if (\is_null($password)) {
                 throw new \Exception('Unable to authenticate, no password defined');
             }

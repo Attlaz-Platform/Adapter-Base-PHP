@@ -8,22 +8,14 @@ use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
 use Echron\Tools\FileSystem;
 use Echron\Tools\StringHelper;
 use Psr\Log\LoggerAwareInterface;
-use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class SSHTunnel implements LoggerAwareInterface
 {
-    use LoggerAwareTrait;
+    private LoggerInterface|null $logger = null;
 
-    private string $hostname;
-    private string $username;
-    private string $authFile;
-
-    public function __construct(string $authFile, string $username, string $hostname)
+    public function __construct(private readonly string $authFile, private readonly string $username, private readonly string $hostname)
     {
-        $this->authFile = $authFile;
-        $this->username = $username;
-        $this->hostname = $hostname;
-        $this->logger = null;
     }
 
     private function copyAuthFileToTempDirectory(): string
@@ -171,15 +163,17 @@ class SSHTunnel implements LoggerAwareInterface
             case 255:
 
                 throw new \Exception('Unable to open SSH tunnel: connection refused');
-                break;
             default:
                 throw new \Exception('Unable to open SSH tunnel: unknown error');
-                break;
         }
 //        \unlink($authFile);
 
         return $createdConnectionDetails;
     }
 
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+    }
 
 }

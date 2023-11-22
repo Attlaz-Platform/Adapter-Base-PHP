@@ -5,18 +5,21 @@ namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 class Result implements \IteratorAggregate, \Countable
 {
-    public int $affectedRows = 0;
-    public array $data = [];
 
-    public function __construct(int $affectedRows, array $data)
+
+    public function __construct(public readonly int $affectedRows, public readonly array $data = [])
     {
-        $this->affectedRows = $affectedRows;
-        $this->data = $data;
+
     }
 
     public function count(): int
     {
         return count($this->data);
+    }
+
+    public function getAffectedRows(): int
+    {
+        return $this->affectedRows;
     }
 
     /**

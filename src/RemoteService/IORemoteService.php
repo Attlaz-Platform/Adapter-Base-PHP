@@ -78,11 +78,11 @@ abstract class IORemoteService extends BasicObject implements RemoteService
     {
         $this->connect();
 
-        if ($remotePath !== '') {
-            return $this->client->remoteFileExists($remotePath);
-        } else {
+        if ($remotePath === '') {
             throw new \Exception('RemotePath should not be empty');
+
         }
+        return $this->client->remoteFileExists($remotePath);
     }
 
     public function list(string $remotePath, bool $recursive = false): FileStatCollection

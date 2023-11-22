@@ -9,11 +9,10 @@ use Echron\Tools\StringHelper;
 
 class SqlChangeDetector
 {
-    private $sql;
 
-    public function __construct(SqlRemoteService $sql)
+    public function __construct(private SqlRemoteService $sql)
     {
-        $this->sql = $sql;
+
     }
 
     public function createSnapshot(string $name): void

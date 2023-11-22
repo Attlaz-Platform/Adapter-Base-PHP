@@ -10,14 +10,14 @@ class PortHelper
         $fp = @fsockopen($ip, $port, $errno, $errstr, 0);
         if (!$fp) {
             return true;
-        } else {
-            $closed = fclose($fp);
-            if (!$closed) {
-                echo 'UNABLE TO CLOSE PORT ' . $port . '!!!' . \PHP_EOL;
-                return true;
-            }
-            return false;
         }
+
+        $closed = fclose($fp);
+        if (!$closed) {
+            echo 'UNABLE TO CLOSE PORT ' . $port . '!!!' . \PHP_EOL;
+            return true;
+        }
+        return false;
     }
 
     public static function getAvailableLocalPort(): int
