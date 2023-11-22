@@ -3,10 +3,10 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base;
 
+use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionDefinition;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
-use Attlaz\Model\AdapterConnection;
 
 
 class SqlFactory implements AdapterConnectionFactory
@@ -17,31 +17,33 @@ class SqlFactory implements AdapterConnectionFactory
     {
     }
 
-    public function createAdapterConnection(AdapterConnection $adapterConfiguration): ?AdapterConnectionInstance
+    public function createAdapterConnection(AdapterConnectionDefinition $adapterConnectionDefinition): AdapterConnectionInstance|null
     {
-        $hostname = $adapterConfiguration->getConfiguration('hostname');
-        $port = (int)$adapterConfiguration->getConfiguration('port');
+        $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
+        $port = (int)$adapterConnectionDefinition->getConfiguration('port');
 
 
-        $database = $adapterConfiguration->getConfiguration('database');
-        $password = $adapterConfiguration->getConfiguration('password');
-        $username = $adapterConfiguration->getConfiguration('username');
+        $database = $adapterConnectionDefinition->getConfiguration('database');
+        $password = $adapterConnectionDefinition->getConfiguration('password');
+        $username = $adapterConnectionDefinition->getConfiguration('username');
 
-        $sql = new SqlConnection($adapterConfiguration->getId(), $adapterConfiguration->getName(), $database, $username, $password, $hostname, $port);
+        $sql = new SqlConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $database, $username, $password, $hostname, $port);
 
 
-        $sshConnectionKey = $adapterConfiguration->getConfiguration('ssh');
+        $sshConnectionKey = $adapterConnectionDefinition->getConfiguration('ssh');
 
         if (!empty($sshConnectionKey)) {
             try {
-                /** @var AdapterConnection $adapterConfiguration */
-                $adapterConfiguration = $this->connectionPool->getConnectionDefinition($sshConnectionKey);
 
+                $adapterConnectionDefinition = $this->connectionPool->getConnectionDefinition($sshConnectionKey);
+                if ($adapterConnectionDefinition === null) {
+                    throw new \Exception('Connection not found');
+                }
                 // TODO: do we need to add additional validation?
-                $hostname = $adapterConfiguration->getConfiguration('hostname');
-                $port = (int)$adapterConfiguration->getConfiguration('port');
-                $username = $adapterConfiguration->getConfiguration('username');
-                $keyfile = $adapterConfiguration->getConfiguration('keyfile');
+                $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
+                $port = (int)$adapterConnectionDefinition->getConfiguration('port');
+                $username = $adapterConnectionDefinition->getConfiguration('username');
+                $keyfile = $adapterConnectionDefinition->getConfiguration('keyfile');
 
                 $verbose = true;
 

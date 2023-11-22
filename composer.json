@@ -20,7 +20,7 @@
     "echron/tools": "^1.6",
     "echron/io": "^1.6",
     "laminas/laminas-db": "^2.18",
-    "attlaz/client": "^1.9.8",
+    "attlaz/client": "^1.11.0",
     "psr/log": "^1 | ^2 | ^3",
     "ext-json": "*"
   },
