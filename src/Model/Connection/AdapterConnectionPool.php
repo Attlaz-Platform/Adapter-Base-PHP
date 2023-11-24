@@ -6,7 +6,7 @@ namespace Attlaz\Adapter\Base\Model\Connection;
 
 interface AdapterConnectionPool
 {
-    public function getConnection(string $key): AdapterConnectionInstance|null;
+    public function getConnection(string $connectionId): AdapterConnectionInstance|null;
 
-    public function getConnectionDefinition(string $connectionKey): AdapterConnectionDefinition|null;
+    public function getConnectionDefinition(string $connectionId): AdapterConnectionDefinition|null;
 }
