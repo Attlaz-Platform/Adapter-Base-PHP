@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
-use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
 use Echron\Tools\StringHelper;
@@ -16,22 +15,22 @@ class SSH2RemoteService
 {
     use LoggerAwareTrait;
 
-    private ?SSH2 $sshClient = null;
-    private ?SFTP $sftpClient = null;
+    private SSH2|null $sshClient = null;
+    private SFTP|null $sftpClient = null;
 
     private string $host;
     private int $port;
     private int $timeout;
 
     private bool $connected = false;
-    private ?int $lastCommand = null;
+    private int|null $lastCommand = null;
 
-    private $reconnectAfterSeconds = 5 * 60;
+    private int $reconnectAfterSeconds = 5 * 60;
 
-    private ?string $username = null;
-    private ?string $password = null;
+    private string|null $username = null;
+    private string|null $password = null;
     private bool $passwordIsKeyFile = false;
-    private ?string $keyFilePassPhrase = null;
+    private string|null $keyFilePassPhrase = null;
 
     public function __construct(string $host, int $port = 22, int $timeout = 10)
     {
