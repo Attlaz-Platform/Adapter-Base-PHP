@@ -32,6 +32,7 @@ class SftpConnection extends SSH2RemoteService implements AdapterConnectionInsta
 
     public function getIO(): SFTP
     {
+        $this->connect();
         $sftp = new SFTP('');
         $sftp->setClient($this->getSFTPClient());
         return $sftp;
