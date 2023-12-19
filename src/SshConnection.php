@@ -37,17 +37,19 @@ class SshConnection extends SSH2RemoteService implements AdapterConnectionInstan
             return parent::connect();
         } catch (UnableToConnectException $ex) {
 
+            $x = '[Connection ' . $this->name . ' (id: ' . $this->id . ')] ';
             if (str_contains($ex->getMessage(), 'Error ' . 110)) {
-                throw new AdapterConnectionException('Unable to connect: timeout', $this->id, 0, $ex);
+                throw new AdapterConnectionException($x . 'Unable to connect: timeout', $this->id, 0, $ex);
             }
             if (str_contains($ex->getMessage(), 'Error ' . 111)) {
-                throw new AdapterConnectionException('Unable to connect: connection refused', $this->id, 0, $ex);
+                throw new AdapterConnectionException($x . 'Unable to connect: connection refused', $this->id, 0, $ex);
             }
-            throw new AdapterConnectionException('Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
+            throw new AdapterConnectionException($x . 'Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
         } catch (\Throwable $ex) {
+            $x = '[Connection ' . $this->name . ' (id: ' . $this->id . ')] ';
             echo 'Unable to connect (class ' . get_class($ex) . '): ' . $ex->getMessage();
             echo $ex->getTraceAsString();
-            throw new AdapterConnectionException('Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
+            throw new AdapterConnectionException($x . 'Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
         }
 
     }
