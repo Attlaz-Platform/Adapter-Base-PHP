@@ -47,8 +47,8 @@ class SshConnection extends SSH2RemoteService implements AdapterConnectionInstan
             throw new AdapterConnectionException($x . 'Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
         } catch (\Throwable $ex) {
             $x = '[Connection ' . $this->name . ' (id: ' . $this->id . ')] ';
-            echo 'Unable to connect (class ' . get_class($ex) . '): ' . $ex->getMessage();
-            echo $ex->getTraceAsString();
+//            echo 'Unable to connect (class ' . get_class($ex) . '): ' . $ex->getMessage();
+//            echo $ex->getTraceAsString();
             throw new AdapterConnectionException($x . 'Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
         }
 
