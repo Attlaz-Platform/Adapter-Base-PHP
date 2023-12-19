@@ -81,18 +81,26 @@ class SSH2RemoteService
         } else {
             $password = $this->password;
         }
-
+        if ($username === null) {
+            throw new \Exception('Unable to authenticate (no username defined)');
+        }
+        if ($password === null) {
+            throw new \Exception('Unable to authenticate (no password defined)');
+        }
         $success = $this->sshClient->login($username, $password);
         if (!$success) {
             $error = $this->sshClient->getLastError();
 
 //            $log = $this->sshClient->getLog();
 //            \var_dump($log);
-            if (StringHelper::startsWith($error, 'SSH_MSG_USERAUTH_FAILURE')) {
+            if ($error !== null) {
+                if (StringHelper::startsWith($error, 'SSH_MSG_USERAUTH_FAILURE')) {
+                    throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
+                }
+
                 throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
             }
-
-            throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
+            throw new \Exception('Unable to authenticate (unknown reason)');
 
         }
 

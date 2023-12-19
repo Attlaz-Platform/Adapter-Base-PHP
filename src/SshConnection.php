@@ -4,7 +4,9 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base;
 
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
+use Attlaz\Adapter\Base\Model\Error\AdapterConnectionException;
 use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
+use phpseclib3\Exception\UnableToConnectException;
 
 class SshConnection extends SSH2RemoteService implements AdapterConnectionInstance
 {
@@ -27,5 +29,26 @@ class SshConnection extends SSH2RemoteService implements AdapterConnectionInstan
     public function getName(): string
     {
         return $this->name;
+    }
+
+    public function connect(): bool
+    {
+        try {
+            return parent::connect();
+        } catch (UnableToConnectException $ex) {
+
+            if (str_contains($ex->getMessage(), 'Error ' . 110)) {
+                throw new AdapterConnectionException('Unable to connect: timeout', $this->id, 0, $ex);
+            }
+            if (str_contains($ex->getMessage(), 'Error ' . 111)) {
+                throw new AdapterConnectionException('Unable to connect: connection refused', $this->id, 0, $ex);
+            }
+            throw new AdapterConnectionException('Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
+        } catch (\Throwable $ex) {
+            echo 'Unable to connect (class ' . get_class($ex) . '): ' . $ex->getMessage();
+            echo $ex->getTraceAsString();
+            throw new AdapterConnectionException('Unable to connect: ' . $ex->getMessage(), $this->id, 0, $ex);
+        }
+
     }
 }

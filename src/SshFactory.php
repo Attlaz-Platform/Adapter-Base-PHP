@@ -23,9 +23,10 @@ class SshFactory implements AdapterConnectionFactory
         $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
 
         $port = (int)$adapterConnectionDefinition->getConfiguration('port');
+        $timeout = (int)$adapterConnectionDefinition->getConfiguration('timeout');
         $username = $adapterConnectionDefinition->getConfiguration('username');
 
-        $ssh = new SshConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $hostname, $port);
+        $ssh = new SshConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $hostname, $port, $timeout);
 
 
         $keyfile = $adapterConnectionDefinition->getConfiguration('keyfile');
