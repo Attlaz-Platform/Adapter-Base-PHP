@@ -17,8 +17,8 @@
   "require": {
     "php": "^8.1",
     "echron/datatypes": "^1.4",
-    "echron/tools": "^1.6",
-    "echron/io": "^1.6",
+    "echron/tools": "^1.6.5",
+    "echron/io": "^1.6.2",
     "laminas/laminas-db": "^2.18",
     "attlaz/client": "^1.11.0",
     "psr/log": "^1 | ^2 | ^3",
