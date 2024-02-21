@@ -25,7 +25,7 @@ class SSH2RemoteService
     private bool $connected = false;
     private int|null $lastCommand = null;
 
-    private int $reconnectAfterSeconds = 5 * 60;
+    private int $reconnectAfterInactivitySeconds = 5 * 60;
 
     private string|null $username = null;
     private string|null $password = null;
@@ -114,7 +114,7 @@ class SSH2RemoteService
         if ($this->connected) {
             $secondsSinceLastCommand = (int)gmdate('U') - (int)$this->lastCommand;
 
-            if ($secondsSinceLastCommand > $this->reconnectAfterSeconds) {
+            if ($secondsSinceLastCommand > $this->reconnectAfterInactivitySeconds) {
                 //Reconnect
                 $this->disconnect();
             }
@@ -415,6 +415,11 @@ class SSH2RemoteService
     {
         $this->connect();
         return $this->sftpClient->delete($path, $recurse);
+    }
+
+    public function setReconnectAfterInactivitySeconds(int $reconnectAfterInactivitySeconds): void
+    {
+        $this->reconnectAfterInactivitySeconds = $reconnectAfterInactivitySeconds;
     }
 
     public function getSSHClient(): SSH2
