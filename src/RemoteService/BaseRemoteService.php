@@ -5,7 +5,6 @@ namespace Attlaz\Adapter\Base\RemoteService;
 
 use Echron\DataTypes\BasicObject;
 use Psr\Log\LoggerAwareTrait;
-use Psr\Log\LoggerInterface;
 
 abstract class BaseRemoteService extends BasicObject implements RemoteService
 {

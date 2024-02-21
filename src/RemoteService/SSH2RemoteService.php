@@ -3,12 +3,12 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Client\SFTP;
+use Attlaz\Adapter\Base\Client\SSH2;
 use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
 use Echron\Tools\StringHelper;
 use phpseclib3\Crypt\RSA;
-use phpseclib3\Net\SFTP;
-use phpseclib3\Net\SSH2;
 use Psr\Log\LoggerAwareTrait;
 
 class SSH2RemoteService
@@ -21,11 +21,6 @@ class SSH2RemoteService
     private string $host;
     private int $port;
     private int $timeout;
-
-    private bool $connected = false;
-    private int|null $lastCommand = null;
-
-    private int $reconnectAfterInactivitySeconds = 5 * 60;
 
     private string|null $username = null;
     private string|null $password = null;
@@ -111,37 +106,32 @@ class SSH2RemoteService
 
     public function connect(): bool
     {
-        if ($this->connected) {
-            $secondsSinceLastCommand = (int)gmdate('U') - (int)$this->lastCommand;
 
-            if ($secondsSinceLastCommand > $this->reconnectAfterInactivitySeconds) {
-                //Reconnect
-                $this->disconnect();
-            }
+        if (($this->sshClient !== null && $this->sshClient->hasBeenInactiveForTooLong()) || ($this->sftpClient !== null && $this->sftpClient->hasBeenInactiveForTooLong())) {
+            $this->disconnect();
         }
 
-        if (!$this->connected) {
+
+        if ($this->sshClient === null || $this->sftpClient === null) {
             $this->sshClient = new SSH2($this->host, $this->port, $this->timeout);
             $this->sftpClient = new SFTP($this->host, $this->port, $this->timeout);
             //TODO: check if credentials are provided
-            $this->connected = $this->auth();
+//            $this->connected =
+            $this->auth();
         }
 
-        $this->lastCommand = (int)gmdate('U');
 
-        return $this->connected;
+        return true;
     }
 
     public function disconnect(): void
     {
-        $this->connected = false;
-
-        if (!\is_null($this->sshClient)) {
+        if ($this->sshClient !== null) {
             $this->sshClient->disconnect();
             $this->sshClient = null;
         }
 
-        if (!\is_null($this->sftpClient)) {
+        if ($this->sftpClient !== null) {
             $this->sftpClient->disconnect();
             $this->sftpClient = null;
         }
