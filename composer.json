@@ -21,6 +21,7 @@
     "phpseclib/phpseclib": "^3.0.0",
     "laminas/laminas-db": "^2.18",
     "attlaz/client": "^1.11.0",
+    "psr/simple-cache": "^3",
     "psr/log": "^1 | ^2 | ^3",
     "ext-json": "*"
   },
