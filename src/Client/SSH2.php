@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\Client;
 
+use Attlaz\Adapter\Base\Helper\ConnectionInactiveTrait;
+
 class SSH2 extends \phpseclib3\Net\SSH2
 {
-    use \ConnectionInactiveTrait;
+    use ConnectionInactiveTrait;
 
     public function isConnected(): bool
     {

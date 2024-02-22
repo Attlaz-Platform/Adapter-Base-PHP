@@ -3,9 +3,11 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\Client;
 
+use Attlaz\Adapter\Base\Helper\ConnectionInactiveTrait;
+
 class SFTP extends \phpseclib3\Net\SFTP
 {
-    use \ConnectionInactiveTrait;
+    use ConnectionInactiveTrait;
 
 
     public function isConnected(): bool
