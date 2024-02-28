@@ -9,12 +9,12 @@ class SSH2 extends \phpseclib3\Net\SSH2
 {
     use ConnectionInactiveTrait;
 
-    public function isConnected(): bool
+    public function isConnected($level = 0): bool
     {
         if ($this->hasBeenInactiveForTooLong()) {
             return false;
         }
-        return parent::isConnected();
+        return parent::isConnected($level);
     }
 
     public function isAuthenticated(): bool
