@@ -5,7 +5,6 @@ namespace Attlaz\Adapter\Base;
 
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
-use Echron\IO\Client\SFTP;
 
 class SftpConnection extends SSH2RemoteService implements AdapterConnectionInstance
 {
@@ -30,11 +29,11 @@ class SftpConnection extends SSH2RemoteService implements AdapterConnectionInsta
         return $this->name;
     }
 
-    public function getIO(): SFTP
-    {
-        $this->connect();
-        $sftp = new SFTP('');
-        $sftp->setClient($this->getSFTPClient());
-        return $sftp;
-    }
+//    public function getIO(): SFTP
+//    {
+//        $this->connect();
+//        $sftp = new SFTP('');
+//        $sftp->setClient($this->getSFTPClient());
+//        return $sftp;
+//    }
 }
