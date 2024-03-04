@@ -37,6 +37,9 @@ class SSH2RemoteService
             \define('NET_SSH2_LOGGING', 2);
 //            echo 'SET logging to 3' . \PHP_EOL;
         }
+        if ($timeout < 10) {
+            $timeout = 10;
+        }
 
         $this->host = $host;
         $this->port = $port;

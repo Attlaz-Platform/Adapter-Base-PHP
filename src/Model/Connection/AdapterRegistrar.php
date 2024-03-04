@@ -7,7 +7,7 @@ class AdapterRegistrar
 {
     private static array $adapters = [];
 
-    private static array $adaptertypes = [
+    private static array $adapterTypes = [
         '2cy9NsfGGQgrzH0VMEm5JHxpqWS' => 'algolia',
         '2cy9NvGK9kBZ6i5B4WjXggu0ZWu' => 'akeneo',
         '2cy9NwVw6mZfeJeDPC0MoRbvXAw' => 'amazon',
@@ -99,6 +99,11 @@ class AdapterRegistrar
         '2cy9QAvfpVivpY5RMljodBgCnym' => 'zoho',
     ];
 
+    public static function getAdapterCodeById(string $adapterId): string|null
+    {
+        return self::$adapterTypes[$adapterId] ?? null;
+    }
+
     public static function register(string $adapterId, string $path, string $factoryClassName): void
     {
         $formattedAdapterId = self::formatAdapterId($adapterId);
@@ -111,16 +116,14 @@ class AdapterRegistrar
         self::$adapters[$formattedAdapterId] = ['path' => str_replace('\\', '/', $path), 'factory' => $factoryClassName];
     }
 
-    public static function getFactoryClassName(string $adapterId): ?string
+    public static function getFactoryClassName(string $adapterId): string|null
     {
-        // TODO: class should be instance of AdapterFactory
-
-        if (isset(self::$adaptertypes[$adapterId])) {
-            $adapterId = self::$adaptertypes[$adapterId];
+        $adapterCode = self::getAdapterCodeById($adapterId);
+        if ($adapterCode === null) {
+            $adapterCode = $adapterId;
         }
-        $formattedAdapterId = self::formatAdapterId($adapterId);
-        if (isset(self::$adapters[$formattedAdapterId])) {
-            return self::$adapters[$formattedAdapterId]['factory'];
+        if (isset(self::$adapters[$adapterCode])) {
+            return self::$adapters[$adapterCode]['factory'];
         }
         return null;
     }

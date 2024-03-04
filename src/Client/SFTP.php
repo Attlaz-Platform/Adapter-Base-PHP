@@ -10,12 +10,12 @@ class SFTP extends \phpseclib3\Net\SFTP
     use ConnectionInactiveTrait;
 
 
-    public function isConnected(): bool
+    public function isConnected($level = 0): bool
     {
         if ($this->hasBeenInactiveForTooLong()) {
             return false;
         }
-        return parent::isConnected();
+        return parent::isConnected($level);
     }
 
     public function isAuthenticated(): bool
