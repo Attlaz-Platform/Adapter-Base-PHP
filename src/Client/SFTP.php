@@ -27,7 +27,7 @@ class SFTP extends \phpseclib3\Net\SFTP
         return $isAuthenticated;
     }
 
-    public function realpath($path)
+    public function realpath($path): mixed
     {
         if ($this->hasBeenInactiveForTooLong()) {
             // TODO: reconnect
@@ -37,6 +37,15 @@ class SFTP extends \phpseclib3\Net\SFTP
             $this->updateLastCommandTime();
         }
         return $realpath;
+    }
+
+    public function login($username, ...$args): bool
+    {
+        $succes = parent::login($username, ...$args);
+        if ($succes !== false) {
+            $this->updateLastCommandTime();
+        }
+        return $succes;
     }
 
     public function disconnect(): void
