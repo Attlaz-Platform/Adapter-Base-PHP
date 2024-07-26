@@ -3,10 +3,9 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
-use Echron\DataTypes\BasicObject;
 use Echron\Tools\VarHelper;
 
-class MysqlHelperUpdateEntity extends BasicObject
+class MysqlHelperUpdateEntity
 {
     public const NONE = 'none';
     private array $keys = [];
@@ -40,11 +39,6 @@ class MysqlHelperUpdateEntity extends BasicObject
         return array_keys($this->keys);
     }
 
-    public function setData(string $field, array|string|float|int|bool $value): void
-    {
-        $this->data[$field] = $value;
-    }
-
     public function getData(string $field): array|string|float|int|bool
     {
         if (\array_key_exists($field, $this->data)) {
@@ -52,6 +46,11 @@ class MysqlHelperUpdateEntity extends BasicObject
         }
 
         return self::NONE;
+    }
+
+    public function setData(string $field, array|string|float|int|bool $value): void
+    {
+        $this->data[$field] = $value;
     }
 
     public function getDataFields(): array

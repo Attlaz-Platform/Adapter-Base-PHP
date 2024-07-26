@@ -11,7 +11,6 @@ class MysqlHelperRemoveEntityCollection extends BasicCollection
     public function __construct(private readonly string $table, private readonly array $fields)
     {
         parent::__construct();
-
     }
 
     public function getTable(): string
