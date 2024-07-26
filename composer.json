@@ -16,11 +16,11 @@
   },
   "require": {
     "php": "^8.1",
-    "echron/datatypes": "^1.5",
+    "echron/datatypes": "^1.6",
     "echron/tools": "^1.6.5",
-    "phpseclib/phpseclib": "^3.0.37",
+    "phpseclib/phpseclib": "^3.0.39",
     "laminas/laminas-db": "^2.20",
-    "attlaz/client": "^1.11.0",
+    "attlaz/client": "^1.11.7",
     "psr/simple-cache": "^3",
     "psr/log": "^1 | ^2 | ^3",
     "ext-json": "*"
