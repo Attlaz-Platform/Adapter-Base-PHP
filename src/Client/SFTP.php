@@ -4,13 +4,14 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\Client;
 
 use Attlaz\Adapter\Base\Helper\ConnectionInactiveTrait;
+use phpseclib3\Crypt\Common\PrivateKey;
 
 class SFTP extends \phpseclib3\Net\SFTP
 {
     use ConnectionInactiveTrait;
 
 
-    private mixed $loginArgs = null;
+    private array|null|PrivateKey|string $loginArgs = null;
     private string|null $username = null;
 
     public function isConnected($level = 0): bool
@@ -47,7 +48,7 @@ class SFTP extends \phpseclib3\Net\SFTP
         $this->username = $username;
         $this->loginArgs = $args;
 
-        $succes = parent::login($this->username, ...$this->loginArgs);
+        $succes = parent::login($this->username, $this->loginArgs);
         if ($succes !== false) {
             $this->updateLastCommandTime();
         }
@@ -65,7 +66,7 @@ class SFTP extends \phpseclib3\Net\SFTP
         return $this->username;
     }
 
-    public function getLoginArgs(): mixed
+    public function getLoginArgs(): array|null|PrivateKey|string
     {
         return $this->loginArgs;
     }
