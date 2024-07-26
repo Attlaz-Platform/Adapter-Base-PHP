@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7c06a278e3575fb2f0c121417a69d303",
+    "content-hash": "2e4f4391da24947426deaf222c1643db",
     "packages": [
         {
             "name": "attlaz/client",
@@ -103,16 +103,16 @@
         },
         {
             "name": "echron/tools",
-            "version": "1.6.5",
+            "version": "1.6.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/EchronHQ/Tools.git",
-                "reference": "a2641a87cdf2115810921480943791d0a7fab4ff"
+                "reference": "23760de16b1ab6e14bc7a7e507d7a581c5497ec6"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/EchronHQ/Tools/zipball/a2641a87cdf2115810921480943791d0a7fab4ff",
-                "reference": "a2641a87cdf2115810921480943791d0a7fab4ff",
+                "url": "https://api.github.com/repos/EchronHQ/Tools/zipball/23760de16b1ab6e14bc7a7e507d7a581c5497ec6",
+                "reference": "23760de16b1ab6e14bc7a7e507d7a581c5497ec6",
                 "shasum": ""
             },
             "require": {
@@ -150,9 +150,9 @@
             "homepage": "https://github.com/EchronHQ/Tools",
             "support": {
                 "issues": "https://github.com/EchronHQ/Tools/issues",
-                "source": "https://github.com/EchronHQ/Tools/tree/1.6.5"
+                "source": "https://github.com/EchronHQ/Tools/tree/1.6.6"
             },
-            "time": "2023-12-18T10:39:36+00:00"
+            "time": "2024-07-26T19:20:55+00:00"
         },
         {
             "name": "guzzlehttp/guzzle",
