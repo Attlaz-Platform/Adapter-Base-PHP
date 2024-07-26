@@ -26,6 +26,15 @@ class SSH2 extends \phpseclib3\Net\SSH2
         return $isAuthenticated;
     }
 
+    public function login($username, ...$args): bool
+    {
+        $succes = parent::login($username, ...$args);
+        if ($succes !== false) {
+            $this->updateLastCommandTime();
+        }
+        return $succes;
+    }
+
     public function disconnect(): void
     {
         parent::disconnect();

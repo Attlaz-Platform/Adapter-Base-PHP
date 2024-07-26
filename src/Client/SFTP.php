@@ -10,6 +10,9 @@ class SFTP extends \phpseclib3\Net\SFTP
     use ConnectionInactiveTrait;
 
 
+    private mixed $loginArgs = null;
+    private string|null $username = null;
+
     public function isConnected($level = 0): bool
     {
         if ($this->hasBeenInactiveForTooLong()) {
@@ -27,7 +30,7 @@ class SFTP extends \phpseclib3\Net\SFTP
         return $isAuthenticated;
     }
 
-    public function realpath($path)
+    public function realpath($path): mixed
     {
         if ($this->hasBeenInactiveForTooLong()) {
             // TODO: reconnect
@@ -39,9 +42,31 @@ class SFTP extends \phpseclib3\Net\SFTP
         return $realpath;
     }
 
+    public function login($username, ...$args): bool
+    {
+        $this->username = $username;
+        $this->loginArgs = $args;
+
+        $succes = parent::login($this->username, ...$this->loginArgs);
+        if ($succes !== false) {
+            $this->updateLastCommandTime();
+        }
+        return $succes;
+    }
+
     public function disconnect(): void
     {
         parent::disconnect();
         $this->connected = false;
+    }
+
+    public function getUsername(): string|null
+    {
+        return $this->username;
+    }
+
+    public function getLoginArgs(): mixed
+    {
+        return $this->loginArgs;
     }
 }
