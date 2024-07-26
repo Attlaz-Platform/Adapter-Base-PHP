@@ -40,4 +40,5 @@ class SSH2 extends \phpseclib3\Net\SSH2
         parent::disconnect();
         $this->connected = false;
     }
+
 }

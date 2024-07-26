@@ -12,7 +12,6 @@ use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
 class SqlFactory implements AdapterConnectionFactory
 {
 
-
     public function __construct(private readonly AdapterConnectionPool|null $connectionPool = null)
     {
     }
@@ -20,7 +19,7 @@ class SqlFactory implements AdapterConnectionFactory
     public function createAdapterConnection(AdapterConnectionDefinition $adapterConnectionDefinition): AdapterConnectionInstance|null
     {
         $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
-        $port = (int)$adapterConnectionDefinition->getConfiguration('port');
+        $port = $adapterConnectionDefinition->getConfigurationInt('port', SqlConnection::PORT_DEFAULT);
 
 
         $database = $adapterConnectionDefinition->getConfiguration('database');
@@ -41,7 +40,7 @@ class SqlFactory implements AdapterConnectionFactory
                 }
                 // TODO: do we need to add additional validation?
                 $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
-                $port = (int)$adapterConnectionDefinition->getConfiguration('port');
+                $port = $adapterConnectionDefinition->getConfigurationInt('port');
                 $username = $adapterConnectionDefinition->getConfiguration('username');
                 $keyfile = $adapterConnectionDefinition->getConfiguration('keyfile');
 

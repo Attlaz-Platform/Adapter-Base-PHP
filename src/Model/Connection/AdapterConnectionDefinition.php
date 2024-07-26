@@ -9,6 +9,15 @@ class AdapterConnectionDefinition extends AdapterConnection
 {
     private array $configuration = [];
 
+    public function getConfigurationInt(string $key, int|null $default = null): int|null
+    {
+        $value = $this->getConfiguration($key, null);
+        if ($value === null) {
+            return $default;
+        }
+        return (int)$value;
+    }
+
     /**
      * @param string $key
      * @param string|null $default
@@ -16,7 +25,10 @@ class AdapterConnectionDefinition extends AdapterConnection
      */
     public function getConfiguration(string $key, string $default = null): string|null
     {
-        return $this->configuration[$key] ?? $default;
+        if (isset($this->configuration[$key]) && $this->configuration[$key] !== null) {
+            return $this->configuration[$key];
+        }
+        return $default;
     }
 
     public function setConfiguration(string $key, string $value): void

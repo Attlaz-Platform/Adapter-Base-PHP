@@ -7,7 +7,6 @@ use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionDefinition;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
-use Echron\Tools\StringHelper;
 
 class SftpFactory implements AdapterConnectionFactory
 {
@@ -23,15 +22,16 @@ class SftpFactory implements AdapterConnectionFactory
     {
         $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
 
-        $port = (int)$adapterConnectionDefinition->getConfiguration('port');
+        $port = $adapterConnectionDefinition->getConfigurationInt('port', SftpConnection::PORT_DEFAULT);
         $username = $adapterConnectionDefinition->getConfiguration('username');
+        $timeout = $adapterConnectionDefinition->getConfigurationInt('timeout', SftpConnection::TIMEOUT_DEFAULT);
 
-        $ssh = new SftpConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $hostname, $port);
+        $ssh = new SftpConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $hostname, $port, $timeout);
 
 
         $keyfile = $adapterConnectionDefinition->getConfiguration('keyfile');
 
-        if (StringHelper::startsWith($keyfile, 'file:')) {
+        if (str_starts_with($keyfile, 'file:')) {
             $ssh->authenticateWithKeyFile($username, $keyfile);
         } else {
             $password = $keyfile;

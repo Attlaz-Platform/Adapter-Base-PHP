@@ -23,14 +23,11 @@ class SshFactory implements AdapterConnectionFactory
     public function createAdapterConnection(AdapterConnectionDefinition $adapterConnectionDefinition): AdapterConnectionInstance|null
     {
         $hostname = $adapterConnectionDefinition->getConfiguration('hostname');
-        // TODO: check if configuration is defined, if not, use default value
-        $port = (int)$adapterConnectionDefinition->getConfiguration('port');
-        $timeout = (int)$adapterConnectionDefinition->getConfiguration('timeout');
+        $port = $adapterConnectionDefinition->getConfigurationInt('port', SshConnection::PORT_DEFAULT);
+        $timeout = $adapterConnectionDefinition->getConfigurationInt('timeout', SshConnection::TIMEOUT_DEFAULT);
         $username = $adapterConnectionDefinition->getConfiguration('username');
 
-
         $ssh = new SshConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $hostname, $port, $timeout);
-
 
         $keyfile = $adapterConnectionDefinition->getConfiguration('keyfile');
         if (!empty($keyfile)) {

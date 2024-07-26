@@ -8,6 +8,8 @@ use Attlaz\Adapter\Base\RemoteService\SqlRemoteService;
 
 class SqlConnection extends SqlRemoteService implements AdapterConnectionInstance
 {
+    public const PORT_DEFAULT = 3306;
+
     public function __construct(
         private readonly string $id,
         private readonly string $name,
@@ -15,7 +17,7 @@ class SqlConnection extends SqlRemoteService implements AdapterConnectionInstanc
         string                  $username,
         string                  $password,
         string                  $host = 'localhost',
-        int                     $port = 3306
+        int                     $port = self::PORT_DEFAULT
     )
     {
         parent::__construct($database, $username, $password, $host, $port);
