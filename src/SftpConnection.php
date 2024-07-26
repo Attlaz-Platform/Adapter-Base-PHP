@@ -8,12 +8,15 @@ use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
 
 class SftpConnection extends SSH2RemoteService implements AdapterConnectionInstance
 {
+    public const PORT_DEFAULT = 22;
+    public const TIMEOUT_DEFAULT = 10;
+
     public function __construct(
         private readonly string $id,
         private readonly string $name,
         string                  $host,
-        int                     $port = 22,
-        int                     $timeout = 10
+        int                     $port = self::PORT_DEFAULT,
+        int                     $timeout = self::TIMEOUT_DEFAULT
     )
     {
         parent::__construct($host, $port, $timeout);

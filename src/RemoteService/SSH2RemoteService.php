@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+
 use Attlaz\Adapter\Base\Client\SFTP;
 use Attlaz\Adapter\Base\Client\SSH2;
 use Attlaz\Adapter\Base\Model\DiskInformation;
@@ -65,6 +66,67 @@ class SSH2RemoteService
         $this->keyFilePassPhrase = $passphrase;
     }
 
+    public function disconnect(): void
+    {
+        $this->disconnectSSH();
+        $this->disconnectSFTP();
+    }
+
+    private function disconnectSSH(): void
+    {
+        if ($this->sshClient !== null) {
+            $this->sshClient->disconnect();
+            $this->sshClient = null;
+        }
+    }
+
+    private function disconnectSFTP(): void
+    {
+        if ($this->sftpClient !== null) {
+            $this->sftpClient->disconnect();
+            $this->sftpClient = null;
+        }
+    }
+
+    public function download(string $remoteFile, string $localFile): bool
+    {
+        $this->connect();
+        $downloaded = $this->sftpClient->get($remoteFile, $localFile);
+
+        if (!$downloaded) {
+            throw new \Exception('File not downloaded: ' . $this->sftpClient->getLastSFTPError());
+        }
+
+        return $downloaded;
+    }
+
+    public function connect(): bool
+    {
+        if ($this->sshClient !== null && $this->sshClient->hasBeenInactiveForTooLong()) {
+            $this->disconnectSSH();
+        }
+        if ($this->sftpClient !== null && $this->sftpClient->hasBeenInactiveForTooLong()) {
+            $this->disconnectSFTP();
+        }
+
+        $authSSH = false;
+        $authSFTP = false;
+        if ($this->sshClient === null) {
+            $this->sshClient = new SSH2($this->host, $this->port, $this->timeout);
+            $authSSH = true;
+        }
+        if ($this->sftpClient === null) {
+            $this->sftpClient = new SFTP($this->host, $this->port, $this->timeout);
+            $authSFTP = true;
+        }
+
+        if ($authSSH || $authSFTP) {
+            $this->auth($authSSH, $authSFTP);
+        }
+
+        return true;
+    }
+
     private function auth(bool $authSSH = true, bool $authSFTP = true): bool
     {
         if (!$authSSH && !$authSFTP) {
@@ -114,67 +176,6 @@ class SSH2RemoteService
         return true;
     }
 
-    public function connect(): bool
-    {
-        if ($this->sshClient !== null && $this->sshClient->hasBeenInactiveForTooLong()) {
-            $this->disconnectSSH();
-        }
-        if ($this->sftpClient !== null && $this->sftpClient->hasBeenInactiveForTooLong()) {
-            $this->disconnectSFTP();
-        }
-
-        $authSSH = false;
-        $authSFTP = false;
-        if ($this->sshClient === null) {
-            $this->sshClient = new SSH2($this->host, $this->port, $this->timeout);
-            $authSSH = true;
-        }
-        if ($this->sftpClient === null) {
-            $this->sftpClient = new SFTP($this->host, $this->port, $this->timeout);
-            $authSFTP = true;
-        }
-
-        if ($authSSH || $authSFTP) {
-            $this->auth($authSSH, $authSFTP);
-        }
-
-        return true;
-    }
-
-    public function disconnect(): void
-    {
-        $this->disconnectSSH();
-        $this->disconnectSFTP();
-    }
-
-    private function disconnectSSH(): void
-    {
-        if ($this->sshClient !== null) {
-            $this->sshClient->disconnect();
-            $this->sshClient = null;
-        }
-    }
-
-    private function disconnectSFTP(): void
-    {
-        if ($this->sftpClient !== null) {
-            $this->sftpClient->disconnect();
-            $this->sftpClient = null;
-        }
-    }
-
-    public function download(string $remoteFile, string $localFile): bool
-    {
-        $this->connect();
-        $downloaded = $this->sftpClient->get($remoteFile, $localFile);
-
-        if (!$downloaded) {
-            throw new \Exception('File not downloaded: ' . $this->sftpClient->getLastSFTPError());
-        }
-
-        return $downloaded;
-    }
-
     public function upload(string $localFile, string $remoteFile): bool
     {
         $this->connect();
@@ -192,6 +193,78 @@ class SSH2RemoteService
         $this->connect();
 
         return $this->sshClient->ping();
+    }
+
+    public function getDiskInformation(string $mountPoint): ?DiskInformation
+    {
+        $disksInformation = $this->getAllDisksInformation();
+        foreach ($disksInformation as $diskInformation) {
+            if ($diskInformation->mountedOn === $mountPoint) {
+                return $diskInformation;
+            }
+        }
+        return null;
+
+    }
+
+    /**
+     * @return DiskInformation[]
+     * @throws \Throwable
+     */
+    public function getAllDisksInformation(): array
+    {
+
+        $result = [];
+        $totalOutput = $this->execute('df -k');
+
+        $totalOutputLines = \explode(\PHP_EOL, $totalOutput);
+
+        $keys = null;
+        foreach ($totalOutputLines as $totalOutputLine) {
+            $totalOutputLine = \str_replace('Mounted on', 'Mounted-on', $totalOutputLine);
+            $totalOutputLine = preg_replace('/\s+/', '---', $totalOutputLine);
+            $totalOutputLine = \str_replace('Mounted-on', 'Mounted on', $totalOutputLine);
+            $data = \explode('---', $totalOutputLine);
+
+            if (\is_null($keys)) {
+                $keys = $data;
+            } else {
+                if (count($keys) === count($data)) {
+
+
+                    $rawDiskInformation = \array_combine($keys, $data);
+
+
+                    $diskInformation = new DiskInformation();
+                    $diskInformation->fileSystem = $rawDiskInformation['Filesystem'];
+                    $diskInformation->mountedOn = $rawDiskInformation['Mounted on'];
+
+                    if (isset($rawDiskInformation['1K-blocks'])) {
+                        $diskInformation->sizeBytes = (int)$rawDiskInformation['1K-blocks'] * 1024;
+                    } else {
+                        throw new \Exception('Unable to calculate correct disk size');
+                    }
+
+                    // Percentage might be more accurate
+                    $diskInformation->usedBytes = (int)$rawDiskInformation['Used'] * 1024;
+
+                    $used = $rawDiskInformation['Use%'];
+                    $used = \str_replace('%', '', $used);
+                    $used = \floatval($used);
+
+                    $diskInformation->percentageUsed = $used;
+
+                    $result[] = $diskInformation;
+                } else {
+//                    \var_dump($keys);
+//                    \var_dump($data);
+                }
+            }
+
+
+        }
+
+        return $result;
     }
 
     public function execute(
@@ -341,78 +414,6 @@ class SSH2RemoteService
         ], \PHP_EOL, $input);
 
         return trim($input);
-    }
-
-    /**
-     * @return DiskInformation[]
-     * @throws \Throwable
-     */
-    public function getAllDisksInformation(): array
-    {
-
-        $result = [];
-        $totalOutput = $this->execute('df -k');
-
-        $totalOutputLines = \explode(\PHP_EOL, $totalOutput);
-
-        $keys = null;
-        foreach ($totalOutputLines as $totalOutputLine) {
-            $totalOutputLine = \str_replace('Mounted on', 'Mounted-on', $totalOutputLine);
-            $totalOutputLine = preg_replace('/\s+/', '---', $totalOutputLine);
-            $totalOutputLine = \str_replace('Mounted-on', 'Mounted on', $totalOutputLine);
-            $data = \explode('---', $totalOutputLine);
-
-            if (\is_null($keys)) {
-                $keys = $data;
-            } else {
-                if (count($keys) === count($data)) {
-
-
-                    $rawDiskInformation = \array_combine($keys, $data);
-
-
-                    $diskInformation = new DiskInformation();
-                    $diskInformation->fileSystem = $rawDiskInformation['Filesystem'];
-                    $diskInformation->mountedOn = $rawDiskInformation['Mounted on'];
-
-                    if (isset($rawDiskInformation['1K-blocks'])) {
-                        $diskInformation->sizeBytes = (int)$rawDiskInformation['1K-blocks'] * 1024;
-                    } else {
-                        throw new \Exception('Unable to calculate correct disk size');
-                    }
-
-                    // Percentage might be more accurate
-                    $diskInformation->usedBytes = (int)$rawDiskInformation['Used'] * 1024;
-
-                    $used = $rawDiskInformation['Use%'];
-                    $used = \str_replace('%', '', $used);
-                    $used = \floatval($used);
-
-                    $diskInformation->percentageUsed = $used;
-
-                    $result[] = $diskInformation;
-                } else {
-//                    \var_dump($keys);
-//                    \var_dump($data);
-                }
-            }
-
-
-        }
-
-        return $result;
-    }
-
-    public function getDiskInformation(string $mountPoint): ?DiskInformation
-    {
-        $disksInformation = $this->getAllDisksInformation();
-        foreach ($disksInformation as $diskInformation) {
-            if ($diskInformation->mountedOn === $mountPoint) {
-                return $diskInformation;
-            }
-        }
-        return null;
-
     }
 
     public function dirExists(string $path): bool
