@@ -156,23 +156,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
     }
 
-    public function quoteIdentifiers(array $identifiers): array
+    public function quoteIdentifier(string $identifier): string
     {
-        foreach ($identifiers as &$identifier) {
-            $identifier = $this->connection->getPlatform()
-                ->quoteIdentifier($identifier);
-        }
-
-        return $identifiers;
-    }
-
-    public function quoteValues(array $values): array
-    {
-        foreach ($values as &$value) {
-            $value = $this->quoteValue($value);
-        }
-
-        return $values;
+        return $this->connection->getPlatform()
+            ->quoteIdentifier($identifier);
     }
 
     public function quoteValue(string|null|bool|int|float $value): string
@@ -237,9 +224,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             } catch (\Throwable $ex) {
                 if ($this->logger) {
                     $this->logger->error('Unable to remove entries', [
-                        'table' => $removeEntries->getTable(),
-                        'entries' => $removeEntries->getIterator()
-                            ->getArrayCopy(),
+                        'entries' => $removeEntries->jsonSerialize(),
+                        'query' => $query,
                         'ex' => $ex,
                     ]);
                 }
@@ -249,6 +235,25 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
         }
         return true;
+    }
+
+    public function quoteIdentifiers(array $identifiers): array
+    {
+        foreach ($identifiers as &$identifier) {
+            $identifier = $this->connection->getPlatform()
+                ->quoteIdentifier($identifier);
+        }
+
+        return $identifiers;
+    }
+
+    public function quoteValues(array $values): array
+    {
+        foreach ($values as &$value) {
+            $value = $this->quoteValue($value);
+        }
+
+        return $values;
     }
 
     public function update(MysqlHelperUpdateEntityCollection $updateEntries): bool
@@ -337,11 +342,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 //TODO: do something with the result
                 $result = $statement->execute();
             } catch (\Throwable $ex) {
-                if ($this->logger) {
+                if ($this->logger !== null) {
                     $this->logger->error('Unable to update entries', [
-                        'table' => $updateEntries->getTable(),
-                        'entries' => $updateEntries->getIterator()
-                            ->getArrayCopy(),
+                        'entries' => $updateEntries->jsonSerialize(),
+                        'query' => $query,
                         'ex' => $ex,
                     ]);
                 }
@@ -354,12 +358,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
 
         return true;
-    }
-
-    public function quoteIdentifier(string $identifier): string
-    {
-        return $this->connection->getPlatform()
-            ->quoteIdentifier($identifier);
     }
 
     public function enableDebugQueries(): void
