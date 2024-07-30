@@ -5,8 +5,11 @@ namespace Attlaz\Adapter\Base\Model\Connection;
 
 class AdapterRegistrar
 {
-    private static array $adapters = [];
+    private const ADAPTER_KEY_PATH = 'path';
+    private const ADAPTER_KEY_FACTORY = 'factory';
+    private const ADAPTER_KEY_DEFINITIONS = 'definitions';
 
+    private static array $adapters = [];
     private static array $adapterTypes = [
         '2cy9NsfGGQgrzH0VMEm5JHxpqWS' => 'algolia',
         '2cy9NvGK9kBZ6i5B4WjXggu0ZWu' => 'akeneo',
@@ -99,12 +102,7 @@ class AdapterRegistrar
         '2cy9QAvfpVivpY5RMljodBgCnym' => 'zoho',
     ];
 
-    public static function getAdapterCodeById(string $adapterId): string|null
-    {
-        return self::$adapterTypes[$adapterId] ?? null;
-    }
-
-    public static function register(string $adapterId, string $path, string $factoryClassName): void
+    public static function register(string $adapterId, string $path, string $factoryClassName, string|null $definitionFile = null): void
     {
         $formattedAdapterId = self::formatAdapterId($adapterId);
         if (isset(self::$adapters[$formattedAdapterId])) {
@@ -113,7 +111,16 @@ class AdapterRegistrar
             );
         }
 
-        self::$adapters[$formattedAdapterId] = ['path' => str_replace('\\', '/', $path), 'factory' => $factoryClassName];
+        self::$adapters[$formattedAdapterId] = [
+            self::ADAPTER_KEY_PATH => str_replace('\\', '/', $path),
+            self::ADAPTER_KEY_FACTORY => $factoryClassName,
+            self::ADAPTER_KEY_DEFINITIONS => $definitionFile,
+        ];
+    }
+
+    private static function formatAdapterId(string $adapterId): string
+    {
+        return \strtolower($adapterId);
     }
 
     public static function getFactoryClassName(string $adapterId): string|null
@@ -123,7 +130,24 @@ class AdapterRegistrar
             $adapterCode = $adapterId;
         }
         if (isset(self::$adapters[$adapterCode])) {
-            return self::$adapters[$adapterCode]['factory'];
+            return self::$adapters[$adapterCode][self::ADAPTER_KEY_FACTORY];
+        }
+        return null;
+    }
+
+    public static function getAdapterCodeById(string $adapterId): string|null
+    {
+        return self::$adapterTypes[$adapterId] ?? null;
+    }
+
+    public static function getDefinitionsFile(string $adapterId): string|null
+    {
+        $adapterCode = self::getAdapterCodeById($adapterId);
+        if ($adapterCode === null) {
+            $adapterCode = $adapterId;
+        }
+        if (isset(self::$adapters[$adapterCode])) {
+            return self::$adapters[$adapterCode][self::ADAPTER_KEY_DEFINITIONS];
         }
         return null;
     }
@@ -131,11 +155,6 @@ class AdapterRegistrar
     public static function getAdapterIds(): array
     {
         return \array_keys(self::$adapters);
-    }
-
-    private static function formatAdapterId(string $adapterId): string
-    {
-        return \strtolower($adapterId);
     }
 
 }
