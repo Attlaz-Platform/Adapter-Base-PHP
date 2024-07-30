@@ -7,12 +7,16 @@ use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionDefinition;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
+use Psr\Log\LoggerInterface;
 
 
 class SqlFactory implements AdapterConnectionFactory
 {
 
-    public function __construct(private readonly AdapterConnectionPool|null $connectionPool = null)
+    public function __construct(
+        private readonly AdapterConnectionPool $connectionPool,
+        private readonly LoggerInterface       $logger
+    )
     {
     }
 
@@ -27,7 +31,7 @@ class SqlFactory implements AdapterConnectionFactory
         $username = $adapterConnectionDefinition->getConfiguration('username');
 
         $sql = new SqlConnection($adapterConnectionDefinition->getId(), $adapterConnectionDefinition->getName(), $database, $username, $password, $hostname, $port);
-
+        $sql->setLogger($this->logger);
 
         $sshConnectionKey = $adapterConnectionDefinition->getConfiguration('ssh');
 
