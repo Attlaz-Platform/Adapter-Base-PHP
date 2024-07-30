@@ -140,7 +140,7 @@ class AdapterRegistrar
         return self::$adapterTypes[$adapterId] ?? null;
     }
 
-    public static function getDefinitionsFile(string $adapterId): string|null
+    public static function getDefinitionsClassName(string $adapterId): string|null
     {
         $adapterCode = self::getAdapterCodeById($adapterId);
         if ($adapterCode === null) {
