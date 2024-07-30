@@ -6,13 +6,12 @@ namespace Attlaz\Adapter\Base;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionDefinition;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionFactory;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
-use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionPool;
 
 class SftpFactory implements AdapterConnectionFactory
 {
 
 
-    public function __construct(private readonly AdapterConnectionPool|null $connectionPool = null)
+    public function __construct()
     {
 
     }

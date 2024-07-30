@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\Model;
 
-interface AdapterFactory
+/**
+ * @deprecated
+ * Replaced by AdapterDefinitionsCollector
+ */
+interface AdapterFactory extends AdapterDefinitionsCollector
 {
-    public function getDefinitions(ConfigProvider $config = null): array;
 }
