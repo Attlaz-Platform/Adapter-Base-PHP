@@ -8,7 +8,6 @@ use Attlaz\Adapter\Base\Client\SFTP;
 use Attlaz\Adapter\Base\Client\SSH2;
 use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
-use Echron\Tools\StringHelper;
 use phpseclib3\Crypt\RSA;
 use Psr\Log\LoggerAwareTrait;
 
@@ -158,7 +157,7 @@ class SSH2RemoteService
 //            $log = $this->sshClient->getLog();
 //            \var_dump($log);
                 if ($error !== null) {
-                    if (StringHelper::startsWith($error, 'SSH_MSG_USERAUTH_FAILURE')) {
+                    if (str_starts_with($error, 'SSH_MSG_USERAUTH_FAILURE')) {
                         throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
                     }
 

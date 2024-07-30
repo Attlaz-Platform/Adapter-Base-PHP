@@ -5,7 +5,6 @@ namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
-use Echron\Tools\StringHelper;
 use Echron\Tools\VarHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
@@ -141,7 +140,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         try {
             return $statement->execute();
         } catch (\Exception $ex) {
-            if (StringHelper::startsWith($ex->getMessage(), 'Duplicate entry')) {
+            if (str_starts_with($ex->getMessage(), 'Duplicate entry')) {
                 // TODO: insert entries individually (what if some where already inserted?)
             }
             if ($this->logger) {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\SqlRemoteService;
-use Echron\Tools\StringHelper;
 
 
 class SqlChangeDetector
@@ -30,40 +29,6 @@ class SqlChangeDetector
         $this->storeSnapshot($snapshot);
     }
 
-    private function storeSnapshot(Snapshot $snapshot): void
-    {
-        $data = \json_encode($snapshot);
-
-        \file_put_contents($snapshot->getName() . 'json', $data);
-    }
-
-    private function readSnapshot(string $name): Snapshot
-    {
-        $rawData = \file_get_contents($name . 'json');
-        $rawSnapshot = \json_decode($rawData, true);
-
-        if (isset($rawSnapshot['data'])) {
-            $data = $rawSnapshot['data'];
-        } else {
-            $data = $rawSnapshot;
-        }
-
-        return new Snapshot($name, $data);
-    }
-
-    private function shouldMonitor(string $tableName): bool
-    {
-        return true;
-        if (StringHelper::startsWith($tableName, 'catalog_product_entity')) {
-            return true;
-        }
-        if (StringHelper::startsWith($tableName, 'cataloginventory')) {
-            return true;
-        }
-
-        return false;
-    }
-
     private function getTables(): array
     {
         $rawTables = $this->sql->fetchAll('show tables;');
@@ -76,6 +41,19 @@ class SqlChangeDetector
         return $result;
     }
 
+    private function shouldMonitor(string $tableName): bool
+    {
+        return true;
+        if (str_starts_with($tableName, 'catalog_product_entity')) {
+            return true;
+        }
+        if (str_starts_with($tableName, 'cataloginventory')) {
+            return true;
+        }
+
+        return false;
+    }
+
     private function getRows(string $tableName): array
     {
         $escapedTableName = $this->sql->quoteIdentifier($tableName);
@@ -84,6 +62,13 @@ class SqlChangeDetector
         $result = $this->sql->fetchAll('SELECT * FROM ' . $escapedTableName);
 
         return $result->data;
+    }
+
+    private function storeSnapshot(Snapshot $snapshot): void
+    {
+        $data = \json_encode($snapshot);
+
+        \file_put_contents($snapshot->getName() . 'json', $data);
     }
 
     public function compareSnapshots(string $snapshotAName, string $snapshotBName, array $ignoreTables = []): void
@@ -142,6 +127,20 @@ class SqlChangeDetector
             }
         }
         $table->render();
+    }
+
+    private function readSnapshot(string $name): Snapshot
+    {
+        $rawData = \file_get_contents($name . 'json');
+        $rawSnapshot = \json_decode($rawData, true);
+
+        if (isset($rawSnapshot['data'])) {
+            $data = $rawSnapshot['data'];
+        } else {
+            $data = $rawSnapshot;
+        }
+
+        return new Snapshot($name, $data);
     }
 
     private function compareTableData(array $tableDataA, array $tableDataB): array
