@@ -27,6 +27,8 @@ class SSH2RemoteService
     private bool $passwordIsKeyFile = false;
     private string|null $keyFilePassPhrase = null;
 
+    private int|null $reconnectAfterInactivitySeconds = null;
+
     public function __construct(string $host, int $port = 22, int $timeout = 10)
     {
 
@@ -71,22 +73,6 @@ class SSH2RemoteService
         $this->disconnectSFTP();
     }
 
-    private function disconnectSSH(): void
-    {
-        if ($this->sshClient !== null) {
-            $this->sshClient->disconnect();
-            $this->sshClient = null;
-        }
-    }
-
-    private function disconnectSFTP(): void
-    {
-        if ($this->sftpClient !== null) {
-            $this->sftpClient->disconnect();
-            $this->sftpClient = null;
-        }
-    }
-
     public function download(string $remoteFile, string $localFile): bool
     {
         $this->connect();
@@ -112,65 +98,22 @@ class SSH2RemoteService
         $authSFTP = false;
         if ($this->sshClient === null) {
             $this->sshClient = new SSH2($this->host, $this->port, $this->timeout);
+            if ($this->reconnectAfterInactivitySeconds !== null) {
+                $this->sshClient->setReconnectAfterInactivitySeconds($this->reconnectAfterInactivitySeconds);
+            }
             $authSSH = true;
         }
         if ($this->sftpClient === null) {
             $this->sftpClient = new SFTP($this->host, $this->port, $this->timeout);
+            if ($this->reconnectAfterInactivitySeconds !== null) {
+                $this->sftpClient->setReconnectAfterInactivitySeconds($this->reconnectAfterInactivitySeconds);
+            }
             $authSFTP = true;
         }
 
         if ($authSSH || $authSFTP) {
             $this->auth($authSSH, $authSFTP);
         }
-
-        return true;
-    }
-
-    private function auth(bool $authSSH = true, bool $authSFTP = true): bool
-    {
-        if (!$authSSH && !$authSFTP) {
-            return true;
-        }
-        $username = $this->username;
-
-        $password = null;
-        if ($this->passwordIsKeyFile) {
-            if (!\is_null($this->keyFilePassPhrase)) {
-                $password = RSA::load(\file_get_contents($this->password), $this->keyFilePassPhrase);
-            } else {
-                $password = RSA::load(\file_get_contents($this->password));
-            }
-        } else {
-            $password = $this->password;
-        }
-        if ($username === null) {
-            throw new \Exception('Unable to authenticate (no username defined)');
-        }
-        if ($password === null) {
-            throw new \Exception('Unable to authenticate (no password defined)');
-        }
-        if ($authSSH) {
-            $success = $this->sshClient->login($username, $password);
-            if (!$success) {
-                $error = $this->sshClient->getLastError();
-
-//            $log = $this->sshClient->getLog();
-//            \var_dump($log);
-                if ($error !== null) {
-                    if (str_starts_with($error, 'SSH_MSG_USERAUTH_FAILURE')) {
-                        throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
-                    }
-
-                    throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
-                }
-                throw new \Exception('Unable to authenticate (unknown reason)');
-
-            }
-        }
-        if ($authSFTP) {
-            $this->sftpClient->login($username, $password);
-        }
-
 
         return true;
     }
@@ -403,18 +346,6 @@ class SSH2RemoteService
         return \implode($lineSeparator, $output);
     }
 
-    private function cleanLine(string $input): string
-    {
-        //Remove colors
-        $input = addcslashes($input, "\0..\37!@\177..\377");
-        $input = \str_replace([
-            //            '\b',
-            '\n',
-        ], \PHP_EOL, $input);
-
-        return trim($input);
-    }
-
     public function dirExists(string $path): bool
     {
         $this->connect();
@@ -435,6 +366,13 @@ class SSH2RemoteService
 
     public function setReconnectAfterInactivitySeconds(int $reconnectAfterInactivitySeconds): void
     {
+        if ($this->sshClient !== null) {
+            $this->sshClient->setReconnectAfterInactivitySeconds($reconnectAfterInactivitySeconds);
+        }
+        if ($this->sftpClient !== null) {
+            $this->sftpClient->setReconnectAfterInactivitySeconds($reconnectAfterInactivitySeconds);
+        }
+
         $this->reconnectAfterInactivitySeconds = $reconnectAfterInactivitySeconds;
     }
 
@@ -448,5 +386,89 @@ class SSH2RemoteService
     {
         $this->connect();
         return $this->sftpClient;
+    }
+
+    private function disconnectSSH(): void
+    {
+        if ($this->sshClient !== null) {
+            $this->sshClient->disconnect();
+            $this->sshClient = null;
+        }
+    }
+
+    private function disconnectSFTP(): void
+    {
+        if ($this->sftpClient !== null) {
+            $this->sftpClient->disconnect();
+            $this->sftpClient = null;
+        }
+    }
+
+    private function auth(bool $authSSH = true, bool $authSFTP = true): bool
+    {
+        if (!$authSSH && !$authSFTP) {
+            return true;
+        }
+        $username = $this->username;
+
+        $password = null;
+        if ($this->passwordIsKeyFile) {
+            if (!\is_null($this->keyFilePassPhrase)) {
+                $password = RSA::load(\file_get_contents($this->password), $this->keyFilePassPhrase);
+            } else {
+                $password = RSA::load(\file_get_contents($this->password));
+            }
+        } else {
+            $password = $this->password;
+        }
+        if ($username === null) {
+            throw new \Exception('Unable to authenticate (no username defined)');
+        }
+        if ($password === null) {
+            throw new \Exception('Unable to authenticate (no password defined)');
+        }
+        if ($authSSH) {
+            $success = $this->sshClient->login($username, $password);
+            if (!$success) {
+                $this->getLoginError($this->sshClient);
+            }
+        }
+        if ($authSFTP) {
+            $success = $this->sftpClient->login($username, $password);
+            if (!$success) {
+                $this->getLoginError($this->sftpClient);
+            }
+        }
+
+
+        return true;
+    }
+
+    private function getLoginError(SSH2|SFTP $x): void
+    {
+        $error = $x->getLastError();
+
+//            $log = $this->sshClient->getLog();
+//            \var_dump($log);
+        if ($error !== null) {
+            if (str_starts_with($error, 'SSH_MSG_USERAUTH_FAILURE')) {
+                throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
+            }
+
+            throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
+        }
+        throw new \Exception('Unable to authenticate (unknown reason)');
+    }
+
+    private function cleanLine(string $input): string
+    {
+        //Remove colors
+        $input = addcslashes($input, "\0..\37!@\177..\377");
+        $input = \str_replace([
+            //            '\b',
+            '\n',
+        ], \PHP_EOL, $input);
+
+        return trim($input);
     }
 }
