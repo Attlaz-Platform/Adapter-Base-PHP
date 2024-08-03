@@ -29,4 +29,9 @@ trait ConnectionInactiveTrait
     {
         $this->lastCommand = null;
     }
+
+    public function setReconnectAfterInactivitySeconds(int $reconnectAfterInactivitySeconds): void
+    {
+        $this->reconnectAfterInactivitySeconds = $reconnectAfterInactivitySeconds;
+    }
 }
