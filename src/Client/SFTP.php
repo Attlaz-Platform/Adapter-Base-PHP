@@ -46,8 +46,7 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function login($username, ...$args): bool
     {
         $this->username = $username;
-        $this->loginArgs = $args;
-
+        $this->loginArgs = $args[0];
         $succes = parent::login($this->username, $this->loginArgs);
         if ($succes !== false) {
             $this->updateLastCommandTime();
