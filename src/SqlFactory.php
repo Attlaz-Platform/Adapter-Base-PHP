@@ -47,7 +47,7 @@ class SqlFactory implements AdapterConnectionFactory
                 $port = $adapterConnectionDefinition->getConfigurationInt('port');
                 $username = $adapterConnectionDefinition->getConfiguration('username');
                 $keyfile = $adapterConnectionDefinition->getConfiguration('keyfile');
-                if (emtpy($keyfile)) {
+                if ($keyfile === null || $keyfile === '') {
                     throw new \Exception('Key file must be defined to use SSH tunnel');
                 }
                 $verbose = true;
