@@ -10,6 +10,7 @@ use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
 use phpseclib3\Crypt\RSA;
 use Psr\Log\LoggerAwareTrait;
+use Psr\Log\LoggerInterface;
 
 class SSH2RemoteService
 {
@@ -101,12 +102,18 @@ class SSH2RemoteService
             if ($this->reconnectAfterInactivitySeconds !== null) {
                 $this->sshClient->setReconnectAfterInactivitySeconds($this->reconnectAfterInactivitySeconds);
             }
+            if ($this->logger !== null) {
+                $this->sshClient->setLogger($this->logger);
+            }
             $authSSH = true;
         }
         if ($this->sftpClient === null) {
             $this->sftpClient = new SFTP($this->host, $this->port, $this->timeout);
             if ($this->reconnectAfterInactivitySeconds !== null) {
                 $this->sftpClient->setReconnectAfterInactivitySeconds($this->reconnectAfterInactivitySeconds);
+            }
+            if ($this->logger !== null) {
+                $this->sftpClient->setLogger($this->logger);
             }
             $authSFTP = true;
         }
@@ -116,6 +123,17 @@ class SSH2RemoteService
         }
 
         return true;
+    }
+
+    public function setLogger(LoggerInterface $logger): void
+    {
+        if ($this->sshClient !== null) {
+            $this->sshClient->setLogger($this->sshClient);
+        }
+        if ($this->sftpClient !== null) {
+            $this->sftpClient->setLogger($this->sshClient);
+        }
+        $this->logger = $logger;
     }
 
     public function upload(string $localFile, string $remoteFile): bool
