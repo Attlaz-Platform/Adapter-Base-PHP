@@ -4,10 +4,14 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\Client;
 
 use Attlaz\Adapter\Base\Helper\ConnectionInactiveTrait;
+use phpseclib3\Crypt\Common\PrivateKey;
 
 class SSH2 extends \phpseclib3\Net\SSH2
 {
     use ConnectionInactiveTrait;
+
+    private string|null $username = null;
+    private array|null|PrivateKey|string $loginArgs = null;
 
     public function isConnected($level = 0): bool
     {
@@ -17,8 +21,15 @@ class SSH2 extends \phpseclib3\Net\SSH2
         return parent::isConnected($level);
     }
 
+    /**
+     * This is our "hook" into the SSH client, every function calls this method before running the logic
+     * @return bool
+     */
     public function isAuthenticated(): bool
     {
+        if ($this->getSecondsSinceLastCommand() !== null && $this->hasBeenInactiveForTooLong()) {
+            $this->reConnect();
+        }
         $isAuthenticated = parent::isAuthenticated();
         if ($isAuthenticated) {
             $this->updateLastCommandTime();
@@ -28,7 +39,12 @@ class SSH2 extends \phpseclib3\Net\SSH2
 
     public function login($username, ...$args): bool
     {
-        $succes = parent::login($username, ...$args);
+        if (is_array($args)) {
+            $args = $args[0];
+        }
+        $this->username = $username;
+        $this->loginArgs = $args;
+        $succes = parent::login($this->username, $this->loginArgs);
         if ($succes !== false) {
             $this->updateLastCommandTime();
         }
@@ -38,7 +54,13 @@ class SSH2 extends \phpseclib3\Net\SSH2
     public function disconnect(): void
     {
         parent::disconnect();
-        $this->connected = false;
+        $this->isConnected = false;
+        $this->unsetLastCommandTime();
     }
 
+    private function reConnect(): void
+    {
+        $this->disconnect();
+        $this->login($this->username, $this->loginArgs);
+    }
 }

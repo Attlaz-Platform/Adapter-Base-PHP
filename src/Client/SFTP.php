@@ -10,9 +10,8 @@ class SFTP extends \phpseclib3\Net\SFTP
 {
     use ConnectionInactiveTrait;
 
-
-    private array|null|PrivateKey|string $loginArgs = null;
     private string|null $username = null;
+    private array|null|PrivateKey|string $loginArgs = null;
 
     public function isConnected($level = 0): bool
     {
@@ -31,10 +30,15 @@ class SFTP extends \phpseclib3\Net\SFTP
         return $isAuthenticated;
     }
 
+    /**
+     * This is our "hook" into the SFTP client, every function calls this method before running the logic
+     * @param $path
+     * @return mixed
+     */
     public function realpath($path): mixed
     {
         if ($this->hasBeenInactiveForTooLong()) {
-            // TODO: reconnect
+            $this->reConnect();
         }
         $realpath = parent::realpath($path);
         if ($realpath !== false) {
@@ -45,8 +49,11 @@ class SFTP extends \phpseclib3\Net\SFTP
 
     public function login($username, ...$args): bool
     {
+        if (is_array($args)) {
+            $args = $args[0];
+        }
         $this->username = $username;
-        $this->loginArgs = $args[0];
+        $this->loginArgs = $args;
         $succes = parent::login($this->username, $this->loginArgs);
         if ($succes !== false) {
             $this->updateLastCommandTime();
@@ -57,7 +64,8 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function disconnect(): void
     {
         parent::disconnect();
-        $this->connected = false;
+        $this->isConnected = false;
+        $this->unsetLastCommandTime();
     }
 
     public function getUsername(): string|null
@@ -68,5 +76,12 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function getLoginArgs(): array|null|PrivateKey|string
     {
         return $this->loginArgs;
+    }
+
+    private function reConnect(): void
+    {
+        $this->disconnect();
+        $this->login($this->username, $this->loginArgs);
+
     }
 }
