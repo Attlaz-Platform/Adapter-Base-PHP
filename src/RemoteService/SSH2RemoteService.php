@@ -9,10 +9,11 @@ use Attlaz\Adapter\Base\Client\SSH2;
 use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
 use phpseclib3\Crypt\RSA;
+use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerAwareTrait;
 use Psr\Log\LoggerInterface;
 
-class SSH2RemoteService
+class SSH2RemoteService implements LoggerAwareInterface
 {
     use LoggerAwareTrait;
 

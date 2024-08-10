@@ -7,7 +7,7 @@ namespace Attlaz\Adapter\Base\Model\Connection;
 interface AdapterConnectionPool
 {
     /**
-     * @template T
+     * @template T extends AdapterConnectionInstance
      * @param string $connectionId
      * @param class-string<T> $className
      * @return T|null
