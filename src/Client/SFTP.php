@@ -26,9 +26,16 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function isAuthenticated(): bool
     {
         $isAuthenticated = parent::isAuthenticated();
-        if ($isAuthenticated) {
-            $this->updateLastCommandTime();
-        }
+//        $this->logger->debug('[SFTP] isAuthenticated', [
+//            'Is Authenticated' => $isAuthenticated,
+//            'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+//            'Has been inactive for too long' => $this->hasBeenInactiveForTooLong(),
+//        ]);
+
+        //  if ($isAuthenticated) {
+        // TODO: this is not correct as there is no call to the server! Should we send a ping command?
+        // $this->updateLastCommandTime();
+        // }
         return $isAuthenticated;
     }
 
@@ -39,8 +46,20 @@ class SFTP extends \phpseclib3\Net\SFTP
      */
     public function realpath($path): mixed
     {
+        if ($this->logger !== null) {
+//            $this->logger->debug('[SFTP] realpath', [
+//                'Path' => $path,
+//                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+//                'Has been inactive for too long' => $this->hasBeenInactiveForTooLong(),
+//            ]);
+        }
         if ($this->hasBeenInactiveForTooLong()) {
-            $this->reConnect();
+            $ok = $this->ping();
+            if ($ok) {
+                $this->updateLastCommandTime();
+            } else {
+                $this->reConnect();
+            }
         }
         $realpath = parent::realpath($path);
         if ($realpath !== false) {
@@ -52,7 +71,10 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function login($username, ...$args): bool
     {
         if ($this->logger !== null) {
-            $this->logger->debug('[SFTP] login', ['Username' => $username, 'Seconds since last command' => $this->getSecondsSinceLastCommand()]);
+            $this->logger->debug('[SFTP] login', [
+                'Username' => $username,
+                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+            ]);
         }
         if (is_array($args)) {
             $args = $args[0];
@@ -68,6 +90,11 @@ class SFTP extends \phpseclib3\Net\SFTP
 
     public function disconnect(): void
     {
+        if ($this->logger !== null) {
+            $this->logger->debug('[SFTP] disconnect', [
+                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+            ]);
+        }
         parent::disconnect();
         $this->isConnected = false;
         $this->unsetLastCommandTime();
@@ -86,7 +113,9 @@ class SFTP extends \phpseclib3\Net\SFTP
     private function reConnect(): void
     {
         if ($this->logger !== null) {
-            $this->logger->debug('[SFTP] reConnect', ['Seconds since last command' => $this->getSecondsSinceLastCommand()]);
+            $this->logger->debug('[SFTP] reConnect', [
+                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+            ]);
         }
         $this->disconnect();
         $this->login($this->username, $this->loginArgs);

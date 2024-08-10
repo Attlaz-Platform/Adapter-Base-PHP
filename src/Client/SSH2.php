@@ -30,13 +30,14 @@ class SSH2 extends \phpseclib3\Net\SSH2
     public function isAuthenticated(): bool
     {
         if ($this->getSecondsSinceLastCommand() !== null && $this->hasBeenInactiveForTooLong()) {
-            $this->reConnect();
+            $ok = $this->ping();
+            if ($ok) {
+                $this->updateLastCommandTime();
+            } else {
+                $this->reConnect();
+            }
         }
-        $isAuthenticated = parent::isAuthenticated();
-        if ($isAuthenticated) {
-            $this->updateLastCommandTime();
-        }
-        return $isAuthenticated;
+        return parent::isAuthenticated();
     }
 
     public function login($username, ...$args): bool
