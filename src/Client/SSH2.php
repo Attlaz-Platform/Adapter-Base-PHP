@@ -15,6 +15,14 @@ class SSH2 extends \phpseclib3\Net\SSH2
     private string|null $username = null;
     private array|null|PrivateKey|string $loginArgs = null;
 
+    private readonly string $label;
+
+    public function __construct($host, $port = 22, $timeout = 10)
+    {
+        parent::__construct($host, $port, $timeout);
+        $this->label = $host . ':' . $port;
+    }
+
     public function isConnected($level = 0): bool
     {
         if ($this->hasBeenInactiveForTooLong()) {
@@ -43,7 +51,7 @@ class SSH2 extends \phpseclib3\Net\SSH2
     public function login($username, ...$args): bool
     {
         if ($this->logger !== null) {
-            $this->logger->debug('[SSH2] login', ['Username' => $username, 'Seconds since last command' => $this->getSecondsSinceLastCommand()]);
+            $this->logger->debug('[SSH2] login', ['Instance' => $this->label, 'Username' => $username, 'Seconds since last command' => $this->getSecondsSinceLastCommand()]);
         }
         if (is_array($args)) {
             $args = $args[0];
@@ -53,6 +61,8 @@ class SSH2 extends \phpseclib3\Net\SSH2
         $succes = parent::login($this->username, $this->loginArgs);
         if ($succes !== false) {
             $this->updateLastCommandTime();
+        } else {
+            throw new \Exception('Unable to connect to SSH2 `' . $this->label . '`');
         }
         return $succes;
     }
@@ -67,7 +77,7 @@ class SSH2 extends \phpseclib3\Net\SSH2
     private function reConnect(): void
     {
         if ($this->logger !== null) {
-            $this->logger->debug('[SSH2] reConnect', ['Seconds since last command' => $this->getSecondsSinceLastCommand()]);
+            $this->logger->debug('[SSH2] reConnect', ['Instance' => $this->label, 'Seconds since last command' => $this->getSecondsSinceLastCommand()]);
         }
         $this->disconnect();
         $this->login($this->username, $this->loginArgs);

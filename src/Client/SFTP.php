@@ -14,6 +14,13 @@ class SFTP extends \phpseclib3\Net\SFTP
 
     private string|null $username = null;
     private array|null|PrivateKey|string $loginArgs = null;
+    private readonly string $label;
+
+    public function __construct($host, $port = 22, $timeout = 10)
+    {
+        parent::__construct($host, $port, $timeout);
+        $this->label = $host . ':' . $port;
+    }
 
     public function isConnected($level = 0): bool
     {
@@ -72,6 +79,7 @@ class SFTP extends \phpseclib3\Net\SFTP
     {
         if ($this->logger !== null) {
             $this->logger->debug('[SFTP] login', [
+                'Instance' => $this->label,
                 'Username' => $username,
                 'Seconds since last command' => $this->getSecondsSinceLastCommand(),
             ]);
@@ -84,6 +92,8 @@ class SFTP extends \phpseclib3\Net\SFTP
         $succes = parent::login($this->username, $this->loginArgs);
         if ($succes !== false) {
             $this->updateLastCommandTime();
+        } else {
+            throw new \Exception('Unable to authenticate to SFTP `' . $this->label . '`');
         }
         return $succes;
     }
@@ -91,9 +101,9 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function disconnect(): void
     {
         if ($this->logger !== null) {
-            $this->logger->debug('[SFTP] disconnect', [
-                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
-            ]);
+//            $this->logger->debug('[SFTP] disconnect', [
+//                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+//            ]);
         }
         parent::disconnect();
         $this->isConnected = false;
@@ -114,6 +124,7 @@ class SFTP extends \phpseclib3\Net\SFTP
     {
         if ($this->logger !== null) {
             $this->logger->debug('[SFTP] reConnect', [
+                'Instance' => $this->label,
                 'Seconds since last command' => $this->getSecondsSinceLastCommand(),
             ]);
         }
