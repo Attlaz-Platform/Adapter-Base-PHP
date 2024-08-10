@@ -8,7 +8,7 @@ trait ConnectionInactiveTrait
 {
     private bool $isConnected = false;
     private int|null $lastCommandTime = null;
-    private int $reconnectAfterInactivitySeconds = 5 * 60;
+    private int $reconnectAfterInactivitySeconds = 2 * 60;
 
     public function hasBeenInactiveForTooLong(): bool
     {
