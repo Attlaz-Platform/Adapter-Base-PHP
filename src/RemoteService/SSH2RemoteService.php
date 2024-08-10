@@ -128,10 +128,10 @@ class SSH2RemoteService
     public function setLogger(LoggerInterface $logger): void
     {
         if ($this->sshClient !== null) {
-            $this->sshClient->setLogger($this->sshClient);
+            $this->sshClient->setLogger($logger);
         }
         if ($this->sftpClient !== null) {
-            $this->sftpClient->setLogger($this->sshClient);
+            $this->sftpClient->setLogger($logger);
         }
         $this->logger = $logger;
     }
