@@ -5,6 +5,7 @@ namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
+use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Echron\Tools\VarHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
@@ -49,22 +50,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
 
         return $result;
-    }
-
-    private function _debugQuery(string $query, array $binds = []): void
-    {
-        if ($this->_debugQueries && $this->logger !== null) {
-            if (count($binds) !== 0) {
-                $query = str_replace('?', '`%s`', $query);
-                $query = vsprintf($query, $binds);
-            }
-
-            $b = PHP_EOL . '    ';
-            //            $query = str_replace('VALUES', $b . 'VALUES', $query);
-            $query = str_replace(['VALUES', 'WHEN', 'WHERE', 'AND'], [$b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'], $query);
-
-            $this->logger->debug($query);
-        }
     }
 
     public function fetchAll(string $query, array $bind = []): array
@@ -119,7 +104,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
 
                 } else {
-                    throw new \Exception('Unable to build query, field `' . $field . '` not found in entry');
+                    throw new ContextualException('Unable to build query, field `' . $field . '` not found in entry', ['entry' => $entry]);
                 }
             }
             $values[] = '(' . implode(',', $q) . ')';
@@ -372,5 +357,21 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
+    }
+
+    private function _debugQuery(string $query, array $binds = []): void
+    {
+        if ($this->_debugQueries && $this->logger !== null) {
+            if (count($binds) !== 0) {
+                $query = str_replace('?', '`%s`', $query);
+                $query = vsprintf($query, $binds);
+            }
+
+            $b = PHP_EOL . '    ';
+            //            $query = str_replace('VALUES', $b . 'VALUES', $query);
+            $query = str_replace(['VALUES', 'WHEN', 'WHERE', 'AND'], [$b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'], $query);
+
+            $this->logger->debug($query);
+        }
     }
 }
