@@ -237,11 +237,11 @@ class SFTP extends \phpseclib3\Net\SFTP
                     'Seconds since last command' => $this->getSecondsSinceLastCommand(),
                 ]);
             }
-            $this->reConnect();
+            $this->_reConnect();
         }
     }
 
-    private function reConnect(): void
+    private function _reConnect(): void
     {
         if ($this->verboseLogging && $this->logger !== null) {
             $this->logger->debug('[SFTP] reConnect', [
