@@ -39,7 +39,7 @@ class MysqlHelperUpdateEntity
         return array_keys($this->keys);
     }
 
-    public function getData(string $field): array|string|float|int|bool
+    public function getData(string $field): array|string|float|int|bool|null
     {
         if (\array_key_exists($field, $this->data)) {
             return $this->data[$field];
@@ -48,7 +48,7 @@ class MysqlHelperUpdateEntity
         return self::NONE;
     }
 
-    public function setData(string $field, array|string|float|int|bool $value): void
+    public function setData(string $field, array|string|float|int|bool|null $value): void
     {
         $this->data[$field] = $value;
     }
