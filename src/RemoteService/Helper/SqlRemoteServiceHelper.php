@@ -5,7 +5,7 @@ namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
-use Echron\Tools\StringHelper;
+use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Echron\Tools\VarHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
@@ -50,22 +50,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
 
         return $result;
-    }
-
-    private function _debugQuery(string $query, array $binds = []): void
-    {
-        if ($this->_debugQueries && $this->logger !== null) {
-            if (count($binds) !== 0) {
-                $query = str_replace('?', '`%s`', $query);
-                $query = vsprintf($query, $binds);
-            }
-
-            $b = PHP_EOL . '    ';
-            //            $query = str_replace('VALUES', $b . 'VALUES', $query);
-            $query = str_replace(['VALUES', 'WHEN', 'WHERE', 'AND'], [$b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'], $query);
-
-            $this->logger->debug($query);
-        }
     }
 
     public function fetchAll(string $query, array $bind = []): array
@@ -120,7 +104,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
 
                 } else {
-                    throw new \Exception('Unable to build query, field `' . $field . '` not found in entry');
+                    throw new ContextualException('Unable to build query, field `' . $field . '` not found in entry', ['entry' => $entry]);
                 }
             }
             $values[] = '(' . implode(',', $q) . ')';
@@ -141,7 +125,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         try {
             return $statement->execute();
         } catch (\Exception $ex) {
-            if (StringHelper::startsWith($ex->getMessage(), 'Duplicate entry')) {
+            if (str_starts_with($ex->getMessage(), 'Duplicate entry')) {
                 // TODO: insert entries individually (what if some where already inserted?)
             }
             if ($this->logger) {
@@ -156,23 +140,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
     }
 
-    public function quoteIdentifiers(array $identifiers): array
+    public function quoteIdentifier(string $identifier): string
     {
-        foreach ($identifiers as &$identifier) {
-            $identifier = $this->connection->getPlatform()
-                ->quoteIdentifier($identifier);
-        }
-
-        return $identifiers;
-    }
-
-    public function quoteValues(array $values): array
-    {
-        foreach ($values as &$value) {
-            $value = $this->quoteValue($value);
-        }
-
-        return $values;
+        return $this->connection->getPlatform()
+            ->quoteIdentifier($identifier);
     }
 
     public function quoteValue(string|null|bool|int|float $value): string
@@ -237,9 +208,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             } catch (\Throwable $ex) {
                 if ($this->logger) {
                     $this->logger->error('Unable to remove entries', [
-                        'table' => $removeEntries->getTable(),
-                        'entries' => $removeEntries->getIterator()
-                            ->getArrayCopy(),
+                        'entries' => $removeEntries->jsonSerialize(),
+                        'query' => $query,
                         'ex' => $ex,
                     ]);
                 }
@@ -249,6 +219,25 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
         }
         return true;
+    }
+
+    public function quoteIdentifiers(array $identifiers): array
+    {
+        foreach ($identifiers as &$identifier) {
+            $identifier = $this->connection->getPlatform()
+                ->quoteIdentifier($identifier);
+        }
+
+        return $identifiers;
+    }
+
+    public function quoteValues(array $values): array
+    {
+        foreach ($values as &$value) {
+            $value = $this->quoteValue($value);
+        }
+
+        return $values;
     }
 
     public function update(MysqlHelperUpdateEntityCollection $updateEntries): bool
@@ -337,11 +326,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 //TODO: do something with the result
                 $result = $statement->execute();
             } catch (\Throwable $ex) {
-                if ($this->logger) {
+                if ($this->logger !== null) {
                     $this->logger->error('Unable to update entries', [
-                        'table' => $updateEntries->getTable(),
-                        'entries' => $updateEntries->getIterator()
-                            ->getArrayCopy(),
+                        'entries' => $updateEntries->jsonSerialize(),
+                        'query' => $query,
                         'ex' => $ex,
                     ]);
                 }
@@ -354,12 +342,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
 
         return true;
-    }
-
-    public function quoteIdentifier(string $identifier): string
-    {
-        return $this->connection->getPlatform()
-            ->quoteIdentifier($identifier);
     }
 
     public function enableDebugQueries(): void
@@ -375,5 +357,21 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
+    }
+
+    private function _debugQuery(string $query, array $binds = []): void
+    {
+        if ($this->_debugQueries && $this->logger !== null) {
+            if (count($binds) !== 0) {
+                $query = str_replace('?', '`%s`', $query);
+                $query = vsprintf($query, $binds);
+            }
+
+            $b = PHP_EOL . '    ';
+            //            $query = str_replace('VALUES', $b . 'VALUES', $query);
+            $query = str_replace(['VALUES', 'WHEN', 'WHERE', 'AND'], [$b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'], $query);
+
+            $this->logger->debug($query);
+        }
     }
 }

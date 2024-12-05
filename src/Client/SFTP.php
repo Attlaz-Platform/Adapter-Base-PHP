@@ -5,14 +5,23 @@ namespace Attlaz\Adapter\Base\Client;
 
 use Attlaz\Adapter\Base\Helper\ConnectionInactiveTrait;
 use phpseclib3\Crypt\Common\PrivateKey;
+use Psr\Log\LoggerAwareTrait;
 
 class SFTP extends \phpseclib3\Net\SFTP
 {
     use ConnectionInactiveTrait;
+    use LoggerAwareTrait;
 
-
-    private array|null|PrivateKey|string $loginArgs = null;
     private string|null $username = null;
+    private array|null|PrivateKey|string $loginArgs = null;
+    private readonly string $label;
+    private bool $verboseLogging = false;
+
+    public function __construct($host, $port = 22, $timeout = 10)
+    {
+        parent::__construct($host, $port, $timeout);
+        $this->label = $host . ':' . $port;
+    }
 
     public function isConnected($level = 0): bool
     {
@@ -25,16 +34,28 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function isAuthenticated(): bool
     {
         $isAuthenticated = parent::isAuthenticated();
-        if ($isAuthenticated) {
-            $this->updateLastCommandTime();
-        }
+//        $this->logger->debug('[SFTP] isAuthenticated', [
+//            'Is Authenticated' => $isAuthenticated,
+//            'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+//            'Has been inactive for too long' => $this->hasBeenInactiveForTooLong(),
+//        ]);
+
+        //  if ($isAuthenticated) {
+        // TODO: this is not correct as there is no call to the server! Should we send a ping command?
+        // $this->updateLastCommandTime();
+        // }
         return $isAuthenticated;
     }
 
+    /**
+     * This is our "hook" into the SFTP client, every function calls this method before running the logic
+     * @param $path
+     * @return mixed
+     */
     public function realpath($path): mixed
     {
         if ($this->hasBeenInactiveForTooLong()) {
-            // TODO: reconnect
+            $this->validateConnection();
         }
         $realpath = parent::realpath($path);
         if ($realpath !== false) {
@@ -45,20 +66,37 @@ class SFTP extends \phpseclib3\Net\SFTP
 
     public function login($username, ...$args): bool
     {
+        if ($this->verboseLogging && $this->logger !== null) {
+            $this->logger->debug('[SFTP] login', [
+                'Instance' => $this->label,
+                'Username' => $username,
+                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+            ]);
+        }
+        if (is_array($args)) {
+            $args = $args[0];
+        }
         $this->username = $username;
         $this->loginArgs = $args;
-
         $succes = parent::login($this->username, $this->loginArgs);
         if ($succes !== false) {
             $this->updateLastCommandTime();
+        } else {
+            throw new \Exception('Unable to authenticate to SFTP `' . $this->label . '`');
         }
         return $succes;
     }
 
     public function disconnect(): void
     {
+        if ($this->verboseLogging && $this->logger !== null) {
+//            $this->logger->debug('[SFTP] disconnect', [
+//                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+//            ]);
+        }
         parent::disconnect();
-        $this->connected = false;
+        $this->isConnected = false;
+        $this->unsetLastCommandTime();
     }
 
     public function getUsername(): string|null
@@ -69,5 +107,150 @@ class SFTP extends \phpseclib3\Net\SFTP
     public function getLoginArgs(): array|null|PrivateKey|string
     {
         return $this->loginArgs;
+    }
+
+    /**
+     * Creates a directory (if it doesn't already exists)
+     *
+     * @param string $dir
+     * @param int $mode
+     * @param bool $recursive
+     * @return bool
+     * @throws \Exception
+     */
+    public function mkdir($dir, $mode = -1, $recursive = false)
+    {
+        if ($this->hasBeenInactiveForTooLong()) {
+            $this->validateConnection();
+        }
+
+        // If the directory already exist, we don't have any work here
+        if ($this->is_dir($dir)) {
+            return true;
+        }
+
+        $result = parent::mkdir($dir, $mode, $recursive);
+        if (!$result) {
+            $ex = $this->determineError();
+            if ($ex !== null) {
+                throw new \Exception('Unable to create directory: ' . $ex);
+            }
+
+        }
+        $this->updateLastCommandTime();
+        return $result;
+    }
+
+    public function filesize($path, $recursive = false)
+    {
+        if ($this->hasBeenInactiveForTooLong()) {
+            $this->validateConnection();
+        }
+
+        $result = parent::filesize($path, $recursive);
+        if (!$result) {
+            // TODO: determine error
+        }
+
+        $this->updateLastCommandTime();
+        return $result;
+    }
+
+    public function filemtime($path)
+    {
+        if ($this->hasBeenInactiveForTooLong()) {
+            $this->validateConnection();
+        }
+
+        $result = parent::filemtime($path); // TODO: Change the autogenerated stub
+
+        $this->updateLastCommandTime();
+        return $result;
+    }
+
+    public function get($remote_file, $local_file = false, $offset = 0, $length = -1, $progressCallback = null)
+    {
+        if ($this->hasBeenInactiveForTooLong()) {
+            $this->validateConnection();
+        }
+
+        $result = parent::get($remote_file, $local_file, $offset, $length, $progressCallback); // TODO: Change the autogenerated stub
+        if (!$result) {
+            $ex = $this->determineError();
+            if ($ex !== null) {
+                throw new \Exception('Unable to download file: ' . $ex);
+            }
+
+        }
+        $this->updateLastCommandTime();
+        return $result;
+    }
+
+    public function put($remote_file, $data, $mode = self::SOURCE_STRING, $start = -1, $local_start = -1, $progressCallback = null)
+    {
+        if ($this->hasBeenInactiveForTooLong()) {
+            $this->validateConnection();
+        }
+        $result = parent::put($remote_file, $data, $mode, $start, $local_start, $progressCallback);
+        if (!$result) {
+            $ex = $this->determineError();
+            if ($ex !== null) {
+                throw new \Exception('Unable to upload file: ' . $ex);
+            }
+
+        }
+        $this->updateLastCommandTime();
+        return $result;
+    }
+
+    private function determineError(): string|null
+    {
+        // TODO: can we further improve this?
+        //  var_dump($this->sftpClient->getSFTPErrors());
+        $lastSFTPError = $this->getLastSFTPError();
+        if ($lastSFTPError === '') {
+            var_dump($this->getErrors());
+            $lastSFTPError = 'Unknown SFTP Error';
+        }
+        return $lastSFTPError;
+    }
+
+    /**
+     * Validates if the connection is healty, else re-connect
+     * @return void
+     */
+    private function validateConnection(): void
+    {
+        $ok = $this->ping();
+        if ($ok) {
+            if ($this->verboseLogging && $this->logger !== null) {
+                $this->logger->debug('[SFTP] ping ok', [
+                    'Instance' => $this->label,
+                    'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+                ]);
+            }
+            $this->updateLastCommandTime();
+        } else {
+            if ($this->verboseLogging && $this->logger !== null) {
+                $this->logger->debug('[SFTP] ping not ok', [
+                    'Instance' => $this->label,
+                    'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+                ]);
+            }
+            $this->_reConnect();
+        }
+    }
+
+    private function _reConnect(): void
+    {
+        if ($this->verboseLogging && $this->logger !== null) {
+            $this->logger->debug('[SFTP] reConnect', [
+                'Instance' => $this->label,
+                'Seconds since last command' => $this->getSecondsSinceLastCommand(),
+            ]);
+        }
+        $this->disconnect();
+        $this->login($this->username, $this->loginArgs);
+
     }
 }

@@ -110,6 +110,17 @@ class SqlRemoteService implements RemoteService
         $this->sshTunnelVerbose = $verbose;
     }
 
+    public function setLogger(LoggerInterface $logger): void
+    {
+        $this->logger = $logger;
+        if (!\is_null($this->_helper)) {
+            $this->_helper->setLogger($logger);
+        }
+        if (!\is_null($this->sshTunnel)) {
+            $this->sshTunnel->setLogger($logger);
+        }
+    }
+
     public function getSSHTunnel(): ?SSHTunnel
     {
         return $this->sshTunnel;
@@ -145,12 +156,6 @@ class SqlRemoteService implements RemoteService
             }
             throw $ex;
         }
-    }
-
-    private function disconnect(): void
-    {
-        $this->connected = false;
-        $this->sshTunnel->close();
     }
 
     public function connect(): bool
@@ -237,6 +242,12 @@ class SqlRemoteService implements RemoteService
         return $this->connected;
     }
 
+    private function disconnect(): void
+    {
+        $this->connected = false;
+        $this->sshTunnel->close();
+    }
+
     /**
      * @param array|ResultInterface|bool $mysqlResult
      * @return Result
@@ -255,7 +266,9 @@ class SqlRemoteService implements RemoteService
                     $data[] = $resultItem;
                 }
             }
-            return new Result($affectedRows, $data);
+            $result = new Result($affectedRows, $data);
+            $result->lastGeneratedValue = $mysqlResult->getGeneratedValue();
+            return $result;
         }
 
         return new Result($affectedRows, $data);
@@ -387,18 +400,6 @@ class SqlRemoteService implements RemoteService
         }
 
         return '?' . str_repeat(',?', $count - 1);
-    }
-
-
-    public function setLogger(LoggerInterface $logger): void
-    {
-        $this->logger = $logger;
-        if (!\is_null($this->_helper)) {
-            $this->_helper->setLogger($logger);
-        }
-        if (!\is_null($this->sshTunnel)) {
-            $this->sshTunnel->setLogger($logger);
-        }
     }
 
     public function getClient(): Adapter

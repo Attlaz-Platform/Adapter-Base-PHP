@@ -6,27 +6,43 @@ namespace Attlaz\Adapter\Base\Helper;
 
 trait ConnectionInactiveTrait
 {
-    private bool $connected = false;
-    private int|null $lastCommand = null;
-    private int $reconnectAfterInactivitySeconds = 5 * 60;
+    private bool $isConnected = false;
+    private int|null $lastCommandTime = null;
+    private int $reconnectAfterInactivitySeconds = 2 * 60;
 
     public function hasBeenInactiveForTooLong(): bool
     {
-        if ($this->lastCommand === null) {
+        $secondsSinceLastCommand = $this->getSecondsSinceLastCommand();
+        if ($secondsSinceLastCommand === null) {
             return true;
         }
-        $secondsSinceLastCommand = (int)gmdate('U') - (int)$this->lastCommand;
-
         return $secondsSinceLastCommand > $this->reconnectAfterInactivitySeconds;
     }
 
     public function updateLastCommandTime(): void
     {
-        $this->lastCommand = (int)gmdate('U');
+        $this->lastCommandTime = time();
     }
 
     public function unsetLastCommandTime(): void
     {
-        $this->lastCommand = null;
+        $this->lastCommandTime = null;
+    }
+
+    public function setReconnectAfterInactivitySeconds(int $reconnectAfterInactivitySeconds): void
+    {
+        $this->reconnectAfterInactivitySeconds = $reconnectAfterInactivitySeconds;
+    }
+
+    /**
+     * Get seconds since last command was run, returns null if command was never executed or was unset
+     * @return int|null
+     */
+    public function getSecondsSinceLastCommand(): int|null
+    {
+        if ($this->lastCommandTime === null) {
+            return null;
+        }
+        return time() - $this->lastCommandTime;
     }
 }

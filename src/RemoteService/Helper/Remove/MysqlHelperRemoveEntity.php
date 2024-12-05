@@ -3,9 +3,7 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper\Remove;
 
-use Echron\DataTypes\BasicObject;
-
-class MysqlHelperRemoveEntity extends BasicObject
+class MysqlHelperRemoveEntity
 {
 
     public function __construct(private readonly array $fieldValues)

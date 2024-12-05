@@ -6,6 +6,7 @@ namespace Attlaz\Adapter\Base\RemoteService\Helper;
 class Result implements \IteratorAggregate, \Countable
 {
 
+    public string|int|null $lastGeneratedValue = null;
 
     public function __construct(public readonly int $affectedRows, public readonly array $data = [])
     {

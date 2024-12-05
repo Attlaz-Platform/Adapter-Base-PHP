@@ -23,5 +23,17 @@ class MysqlHelperUpdateEntityCollection extends BasicCollection
         return $this->addToCollection($entity);
     }
 
+    function jsonSerialize(): array
+    {
+        $data = [
+            'table' => $this->table,
+            'entries' => [],
+        ];
+        /** @var MysqlHelperUpdateEntity $entity */
+        foreach ($this->getIterator() as $entity) {
+            $data['entries'][] = get_object_vars($entity);
+        }
+        return $data;
+    }
 
 }

@@ -11,7 +11,6 @@ class MysqlHelperRemoveEntityCollection extends BasicCollection
     public function __construct(private readonly string $table, private readonly array $fields)
     {
         parent::__construct();
-
     }
 
     public function getTable(): string
@@ -29,4 +28,17 @@ class MysqlHelperRemoveEntityCollection extends BasicCollection
         return $this->addToCollection($entity);
     }
 
+    function jsonSerialize(): array
+    {
+        $data = [
+            'table' => $this->table,
+            'fields' => $this->fields,
+            'entries' => [],
+        ];
+        /** @var MysqlHelperRemoveEntity $entity */
+        foreach ($this->getIterator() as $entity) {
+            $data['entries'][] = get_object_vars($entity);
+        }
+        return $data;
+    }
 }
