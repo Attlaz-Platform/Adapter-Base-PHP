@@ -5,11 +5,15 @@ namespace Attlaz\Adapter\Base\Model\Connection;
 
 class AdapterRegistrar
 {
+    private const ADAPTER_KEY_ID = 'id';
     private const ADAPTER_KEY_PATH = 'path';
+    private const ADAPTER_KEY_NAME = 'name';
     private const ADAPTER_KEY_FACTORY = 'factory';
     private const ADAPTER_KEY_DEFINITIONS = 'definitions';
 
+    /** @var array{path:string;name:string; factory:string; definitions:string} */
     private static array $adapters = [];
+
     private static array $adapterTypes = [
         '2cy9NvGK9kBZ6i5B4WjXggu0ZWu' => 'akeneo',
         '2cy9O7njJc3DgkWwltGAC2zJYhU' => 'connectwise',
@@ -34,7 +38,11 @@ class AdapterRegistrar
         }
 
         self::$adapters[$formattedAdapterId] = [
+            self::ADAPTER_KEY_ID => $formattedAdapterId,
             self::ADAPTER_KEY_PATH => str_replace('\\', '/', $path),
+            // TODO: can we get the adapter name from the class name?
+            self::ADAPTER_KEY_NAME => $factoryClassName,
+            // TODO: validate that factory implements "AdapterConnectionFactory"
             self::ADAPTER_KEY_FACTORY => $factoryClassName,
             self::ADAPTER_KEY_DEFINITIONS => $definitionFile,
         ];
@@ -64,6 +72,13 @@ class AdapterRegistrar
         return \array_keys(self::$adapters);
     }
 
+    public static function getRegisteredAdapterInformation(): array
+    {
+        return array_map(static function ($adapter) {
+            return $adapter[self::ADAPTER_KEY_NAME] . ' <' . $adapter[self::ADAPTER_KEY_ID] . '>';
+        }, self::$adapters);
+    }
+
     public static function getAdapterIdByKey(string $adapterKey): string|null
     {
         $adapterKey = strtolower($adapterKey);
@@ -83,6 +98,7 @@ class AdapterRegistrar
             if ($foundAdapterId === null) {
                 throw new \Exception('No adapter with key `' . $adapterId . '` found');
             }
+            return $foundAdapterId;
         }
         return $adapterId;
     }
