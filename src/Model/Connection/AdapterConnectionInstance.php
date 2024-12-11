@@ -6,6 +6,6 @@ namespace Attlaz\Adapter\Base\Model\Connection;
 interface AdapterConnectionInstance
 {
     public function getId(): string;
-    public function getName(): string;
 
+    public function getName(): string;
 }
