@@ -32,7 +32,7 @@ class SSH2 extends \phpseclib3\Net\SSH2
         return parent::isConnected($level);
     }
 
-    public function exec($command, callable $callback = null)
+    public function exec($command, $callback = null)
     {
         if ($this->hasBeenInactiveForTooLong()) {
             $this->validateConnection();
