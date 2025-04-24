@@ -5,6 +5,7 @@ namespace Attlaz\Adapter\Base;
 
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\Capability\Capability;
+use Attlaz\Adapter\Base\Model\Connection\ConnectionStatusInfo;
 use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
 
 class SftpConnection extends SSH2RemoteService implements AdapterConnectionInstance
@@ -53,5 +54,15 @@ class SftpConnection extends SSH2RemoteService implements AdapterConnectionInsta
     public function getCapabilities(): array
     {
         return [];
+    }
+
+    public function getInfo(): ConnectionStatusInfo
+    {
+        $result = new ConnectionStatusInfo();
+        $workingDirectory = $this->getSFTPClient()->pwd();
+        $result->info[] = ['key' => 'path', 'label' => 'Current path (PWD)', 'value' => $workingDirectory];
+
+        $result->connected = true;
+        return $result;
     }
 }

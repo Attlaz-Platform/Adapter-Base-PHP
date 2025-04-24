@@ -3,10 +3,12 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base;
 
+use App\Model\CheckConnectionStatusResult;
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
 use Attlaz\Adapter\Base\Model\Connection\Capability\Capability;
 use Attlaz\Adapter\Base\Model\Connection\Capability\Contract\StorageInfoCapability;
 use Attlaz\Adapter\Base\Model\Connection\Capability\Contract\SystemHealthCapability;
+use Attlaz\Adapter\Base\Model\Connection\ConnectionStatusInfo;
 use Attlaz\Adapter\Base\Model\Error\AdapterConnectionException;
 use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
 use phpseclib3\Exception\UnableToConnectException;
@@ -163,5 +165,21 @@ class SshConnection extends SSH2RemoteService implements AdapterConnectionInstan
             'uptime' => $uptimeSeconds,
             'updated_at' => new \DateTime('now'),
         ];
+    }
+
+    public function getInfo(): ConnectionStatusInfo
+    {
+        $result = new ConnectionStatusInfo();
+        $result->info[] = ['key' => 'path', 'label' => 'Current path (PWD)', 'value' => $this->execute('pwd')];
+        $result->info[] = ['key' => 'hostname', 'label' => 'Hostname', 'value' => $this->execute('hostname')];
+
+        $arrDiskInformation = [];
+        $diskInformation = $this->getAllDisksInformation();
+        foreach ($diskInformation as $information) {
+            $arrDiskInformation[] = $information->mountedOn . '(' . $information->percentageUsed . ' % used)';
+        }
+        $result->info[] = ['key' => 'disk_info', 'label' => 'Disk information', 'value' => implode(', ', $arrDiskInformation)];
+        $result->connected = true;
+        return $result;
     }
 }

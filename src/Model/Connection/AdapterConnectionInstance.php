@@ -17,4 +17,10 @@ interface AdapterConnectionInstance
      * @return Capability[]
      */
     public function getCapabilities(): array;
+
+    /**
+     * Provides connection information
+     * @return ConnectionStatusInfo
+     */
+    public function getInfo(): ConnectionStatusInfo;
 }
