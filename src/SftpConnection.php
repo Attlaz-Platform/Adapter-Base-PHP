@@ -63,6 +63,8 @@ class SftpConnection extends SSH2RemoteService implements AdapterConnectionInsta
         $result->info[] = ['key' => 'path', 'label' => 'Current path (PWD)', 'value' => $workingDirectory];
 
         $result->connected = true;
+        $result->capabilities = $this->getCapabilities();
+        $result->version = '1.14.1';
         return $result;
     }
 }

@@ -68,6 +68,8 @@ class SqlConnection extends SqlRemoteService implements AdapterConnectionInstanc
         }
 
         $result->connected = true;
+        $result->capabilities = $this->getCapabilities();
+        $result->version = '1.14.1';
         return $result;
     }
 }
