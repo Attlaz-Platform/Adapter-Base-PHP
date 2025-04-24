@@ -20,7 +20,7 @@
     "echron/tools": "^1.7.0",
     "phpseclib/phpseclib": "^3.0.43",
     "laminas/laminas-db": "^2.20",
-    "attlaz/client": "^1.11.7",
+    "attlaz/client": "^1.14.0",
     "psr/simple-cache": "^3",
     "psr/log": "^1 | ^2 | ^3",
     "attlaz/attlaz-monolog": "^2.1.2",
