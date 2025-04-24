@@ -15,4 +15,9 @@ class ConnectionStatusInfo
      */
     public array $capabilities = [];
     public string $version;
+
+    public function addInfo(string $key, string $label, string|float|int|bool|null $value): void
+    {
+        $this->info[] = ['key' => $key, 'label' => $label, 'value' => $value];
+    }
 }

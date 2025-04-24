@@ -59,12 +59,11 @@ class SftpConnection extends SSH2RemoteService implements AdapterConnectionInsta
     public function getInfo(): ConnectionStatusInfo
     {
         $result = new ConnectionStatusInfo();
-        $workingDirectory = $this->getSFTPClient()->pwd();
-        $result->info[] = ['key' => 'path', 'label' => 'Current path (PWD)', 'value' => $workingDirectory];
+        $result->addInfo('path', 'Current path (PWD)', $this->getSFTPClient()->pwd());
 
         $result->connected = true;
         $result->capabilities = $this->getCapabilities();
-        $result->version = '1.14.1';
+        $result->version = \Composer\InstalledVersions::getVersion('attlaz/adapter-base');
         return $result;
     }
 }
