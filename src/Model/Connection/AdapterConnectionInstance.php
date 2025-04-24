@@ -3,9 +3,18 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\Model\Connection;
 
+use Attlaz\Adapter\Base\Model\Connection\Capability\Capability;
+
 interface AdapterConnectionInstance
 {
     public function getId(): string;
 
     public function getName(): string;
+
+    public function hasCapability(Capability $capability): bool;
+
+    /**
+     * @return Capability[]
+     */
+    public function getCapabilities(): array;
 }

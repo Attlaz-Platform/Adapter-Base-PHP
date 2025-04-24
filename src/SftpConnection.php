@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base;
 
 use Attlaz\Adapter\Base\Model\Connection\AdapterConnectionInstance;
+use Attlaz\Adapter\Base\Model\Connection\Capability\Capability;
 use Attlaz\Adapter\Base\RemoteService\SSH2RemoteService;
 
 class SftpConnection extends SSH2RemoteService implements AdapterConnectionInstance
@@ -39,4 +40,18 @@ class SftpConnection extends SSH2RemoteService implements AdapterConnectionInsta
 //        $sftp->setClient($this->getSFTPClient());
 //        return $sftp;
 //    }
+    public function hasCapability(Capability $capability): bool
+    {
+        foreach ($this->getCapabilities() as $cap) {
+            if ($cap->equals($capability)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function getCapabilities(): array
+    {
+        return [];
+    }
 }
