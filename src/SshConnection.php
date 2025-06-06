@@ -170,16 +170,20 @@ class SshConnection extends SSH2RemoteService implements AdapterConnectionInstan
     public function getInfo(): ConnectionStatusInfo
     {
         $result = new ConnectionStatusInfo();
-        $result->info[] = ['key' => 'path', 'label' => 'Current path (PWD)', 'value' => $this->execute('pwd')];
-        $result->info[] = ['key' => 'hostname', 'label' => 'Hostname', 'value' => $this->execute('hostname')];
+        $result->addInfo('path', 'Current path (PWD)', $this->execute('pwd'));
+        $result->addInfo('hostname', 'Hostname', $this->execute('hostname'));
+
 
         $arrDiskInformation = [];
         $diskInformation = $this->getAllDisksInformation();
         foreach ($diskInformation as $information) {
             $arrDiskInformation[] = $information->mountedOn . '(' . $information->percentageUsed . ' % used)';
         }
-        $result->info[] = ['key' => 'disk_info', 'label' => 'Disk information', 'value' => implode(', ', $arrDiskInformation)];
+        $result->addInfo('disk_info', 'Disk information', implode(', ', $arrDiskInformation));
+
         $result->connected = true;
+        $result->capabilities = $this->getCapabilities();
+        $result->version = \Composer\InstalledVersions::getVersion('attlaz/adapter-base');
         return $result;
     }
 }

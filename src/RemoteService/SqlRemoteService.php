@@ -3,17 +3,20 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Model\Sql\InsertResult;
+use Attlaz\Adapter\Base\Model\Sql\RemoveResult;
+use Attlaz\Adapter\Base\Model\Sql\UpdateResult;
 use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
 use Attlaz\Adapter\Base\RemoteService\Helper\SqlRemoteServiceHelper;
 use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
+use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Result as DBALResult;
 use Echron\Tools\StringHelper;
-use Laminas\Db\Adapter\Adapter;
-use Laminas\Db\Adapter\Driver\ResultInterface;
-use Laminas\Db\Adapter\Exception\RuntimeException;
-use Laminas\Db\Adapter\Profiler\Profiler;
 use Psr\Log\LoggerInterface;
 
 class SqlRemoteService implements RemoteService
@@ -28,7 +31,7 @@ class SqlRemoteService implements RemoteService
     protected string $username;
     protected string $database;
 
-    private Adapter $_client;
+    private Connection $connection;
     private SqlRemoteServiceHelper|null $_helper = null;
 
     private LoggerInterface|null $logger = null;
@@ -140,7 +143,8 @@ class SqlRemoteService implements RemoteService
             $queryResult = $this->_helper->query($query, $bind);
 
             return $this->_formatResult($queryResult);
-        } catch (RuntimeException $ex) {
+        } catch (\Exception $ex) {
+            // TODO: this might be a different error when switching to Doctrine
             if ($ex->getMessage() === 'MySQL server has gone away') {
                 $this->logger->warning('MySQL server has gone away: closing connection & connecting again');
                 //Reconnect & execute query (should we wait a second before reconnecting?
@@ -154,7 +158,7 @@ class SqlRemoteService implements RemoteService
             if ($this->logger) {
                 $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
             }
-            throw $ex;
+            throw new ContextualException('Unable to perform query', ['query' => $query, 'parameters' => $bind], 0, $ex);
         }
     }
 
@@ -170,9 +174,7 @@ class SqlRemoteService implements RemoteService
                 }
                 //Reconnect
                 $this->connected = false;
-                $this->_client->getDriver()
-                    ->getConnection()
-                    ->disconnect();
+                $this->connection->close();
             }
         }
         //TODO: when using a SSH tunnel, test if the tunnel is still open
@@ -192,10 +194,10 @@ class SqlRemoteService implements RemoteService
 
                 $cnf = [
                     'driver' => 'mysqli',
-                    'database' => $this->database,
-                    'username' => $this->username,
+                    'dbname' => $this->database,
+                    'user' => $this->username,
                     'password' => $this->password,
-                    'hostname' => $this->host,
+                    'host' => $this->host,
                     'port' => $this->port,
                     'charset' => 'utf8',
                 ];
@@ -204,25 +206,28 @@ class SqlRemoteService implements RemoteService
                     $cnf['options'] = $this->options;
                 }
                 if ($this->driverOptions !== null) {
-                    $cnf['driver_options'] = $this->driverOptions;
+                    $cnf['driverOptions '] = $this->driverOptions;
                 }
 
 
                 if (!\is_null($sshTunnelConnection)) {
                     $cnf['port'] = $sshTunnelConnection->localPort;
-                    $cnf['hostname'] = $sshTunnelConnection->localHost;
+                    $cnf['host'] = $sshTunnelConnection->localHost;
                 }
 
 
-                $this->_client = new Adapter($cnf);
-                $this->_client->getDriver()
-                    ->getConnection()
-                    ->connect();
+                $this->connection = DriverManager::getConnection($cnf);
 
-                $_profiler = new Profiler();
-                $this->_client->setProfiler($_profiler);
+                // This method makes sure the connection is opened (else the connection is lazy opened, which is maybe better?)
+                $this->connection->getServerVersion();
+//                $this->_client->getDriver()
+//                    ->getConnection()
+//                    ->connect();
+
+//                $_profiler = new Profiler();
+//                $this->_client->setProfiler($_profiler);
                 // TODO: do we need to dispose of previous helpers?
-                $this->_helper = new SqlRemoteServiceHelper($this->_client);
+                $this->_helper = new SqlRemoteServiceHelper($this->connection);
                 if ($this->logger !== null) {
                     $this->_helper->setLogger($this->logger);
                 }
@@ -234,7 +239,7 @@ class SqlRemoteService implements RemoteService
                 $this->connected = true;
             } catch (\Throwable $ex) {
                 $this->connected = false;
-                throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', 0, $ex);
+                throw new ContextualException('Unable to connect to SQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', [], 0, $ex);
             }
         }
         $this->lastQuery = gmdate('U');
@@ -242,124 +247,89 @@ class SqlRemoteService implements RemoteService
         return $this->connected;
     }
 
-    private function disconnect(): void
-    {
-        $this->connected = false;
-        $this->sshTunnel->close();
-    }
-
-    /**
-     * @param array|ResultInterface|bool $mysqlResult
-     * @return Result
-     */
-    private function _formatResult(array|ResultInterface|bool $mysqlResult): Result
-    {
-        $affectedRows = 0;
-        $data = [];
-        if (is_array($mysqlResult)) {
-            return new Result($affectedRows, $mysqlResult);
-        }
-        if ($mysqlResult instanceof ResultInterface) {
-            $affectedRows = $mysqlResult->getAffectedRows();
-            if ($mysqlResult->isQueryResult()) {
-                foreach ($mysqlResult as $resultItem) {
-                    $data[] = $resultItem;
-                }
-            }
-            $result = new Result($affectedRows, $data);
-            $result->lastGeneratedValue = $mysqlResult->getGeneratedValue();
-            return $result;
-        }
-
-        return new Result($affectedRows, $data);
-    }
-
     public function getName(): string
     {
-        return 'Magento MySQL `' . $this->username . '@' . $this->host . ':' . $this->port . '/' . $this->database . '`';
+        return 'SQL `' . $this->username . '@' . $this->host . ':' . $this->port . '/' . $this->database . '`';
     }
 
     /**
      * @param string $query
      * @param array $bind
-     * @return mixed
-     * @throws \Exception
+     * @return array|null
+     * @throws ContextualException
      */
-    public function fetchOne(string $query, array $bind = []): mixed
+    public function fetchOne(string $query, array $bind = []): array|null
     {
-        $result = $this->fetchAll($query, $bind);
-        if (count($result->data) === 1) {
-            return $result->data[0];
-        }
+        $this->connect();
 
-        return null;
+        return $this->connection->fetchOne($query, $bind);
     }
 
     /**
      * @throws \Exception
      */
-    public function fetchAll(string $query, array $bind = []): Result
+    public function fetchAll(string $query, array $bind = []): mixed
     {
         $this->connect();
-        //
-        $queryResult = $this->_helper->fetchAll($query, $bind);
 
-        return $this->_formatResult($queryResult);
+        return $this->connection->fetchAllAssociative($query, $bind);
+
     }
 
     /**
      * @throws \Exception
      */
-    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): Result
+    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): InsertResult
     {
         $this->connect();
-        //
-        $queryResult = $this->_helper->insert($table, $entries, $addIgnoreFlag);
 
-        return $this->_formatResult($queryResult);
+        return $this->_helper->insert($table, $entries, $addIgnoreFlag);
+
     }
 
     /**
      * @throws \Exception|\Throwable
      */
-    public function update(MysqlHelperUpdateEntityCollection $entries): Result
+    public function update(MysqlHelperUpdateEntityCollection $entries): UpdateResult
     {
         $this->connect();
-        //
-        $queryResult = $this->_helper->update($entries);
 
-        return $this->_formatResult($queryResult);
+        return $this->_helper->update($entries);
     }
 
     /**
      * @throws \Exception
      */
-    public function remove(MysqlHelperRemoveEntityCollection $entries): Result
+    public function remove(MysqlHelperRemoveEntityCollection $entries): RemoveResult
     {
         $this->connect();
-        $queryResult = $this->_helper->remove($entries);
+        return $this->_helper->remove($entries);
 
-        return $this->_formatResult($queryResult);
     }
 
     /**
+     * @param string $identifier
+     * @return string
      * @throws \Exception
      */
     public function quoteIdentifier(string $identifier): string
     {
         $this->connect();
-
-        return $this->_helper->quoteIdentifier($identifier);
+        return $this->connection->quoteIdentifier($identifier);
     }
 
     /**
-     * @throws \Exception
+     * @param string[] $identifiers
+     * @return string[]
+     * @throws ContextualException
      */
     public function quoteIdentifiers(array $identifiers): array
     {
         $this->connect();
 
-        return $this->_helper->quoteIdentifiers($identifiers);
+        return array_map(function ($x) {
+            return $this->connection->quoteIdentifier($x);
+        }, $identifiers);
     }
 
     /**
@@ -369,7 +339,7 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return $this->_helper->quoteValue($value);
+        return $this->connection->quote($value);
     }
 
     /**
@@ -379,7 +349,9 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return $this->_helper->quoteValues($values);
+        return array_map(function ($x) {
+            return $this->connection->quote($x);
+        }, $values);
     }
 
     /**
@@ -389,8 +361,7 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return $this->_client->getDriver()
-            ->getLastGeneratedValue();
+        return $this->connection->lastInsertId();
     }
 
     public function getPlaceHolders(int $count): string
@@ -402,9 +373,9 @@ class SqlRemoteService implements RemoteService
         return '?' . str_repeat(',?', $count - 1);
     }
 
-    public function getClient(): Adapter
+    public function getConnection(): Connection
     {
-        return $this->_client;
+        return $this->connection;
     }
 
     public function setOptions(array $options): void
@@ -415,6 +386,39 @@ class SqlRemoteService implements RemoteService
     public function setDriverOptions(array $driverOptions): void
     {
         $this->driverOptions = $driverOptions;
+    }
+
+    private function disconnect(): void
+    {
+        $this->connected = false;
+        $this->sshTunnel->close();
+    }
+
+    /**
+     * @param array|DBALResult|bool $mysqlResult
+     * @return Result
+     */
+    private function _formatResult(array|DBALResult|bool $mysqlResult): Result
+    {
+        // TODO: this is not a good method, the result can be anything, there is a lot of overhead
+        $affectedRows = 0;
+        $data = [];
+        if (is_array($mysqlResult)) {
+            return new Result($affectedRows, $mysqlResult);
+        }
+        if ($mysqlResult instanceof DBALResult) {
+            //  $affectedRows = 0;// $mysqlResult->getAffectedRows();
+            // if ($mysqlResult->isQueryResult()) {
+//            foreach ($mysqlResult as $resultItem) {
+//                $data[] = $resultItem;
+//            }
+            //}
+            $result = new Result($affectedRows, $mysqlResult->fetchAllAssociative());
+            //   $result->lastGeneratedValue = $this->getLastInsertId();
+            return $result;
+        }
+
+        return new Result($affectedRows, $data);
     }
 
 

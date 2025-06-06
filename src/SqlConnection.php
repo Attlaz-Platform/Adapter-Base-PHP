@@ -53,21 +53,22 @@ class SqlConnection extends SqlRemoteService implements AdapterConnectionInstanc
     public function getInfo(): ConnectionStatusInfo
     {
         $result = new ConnectionStatusInfo();
+
         $details = $this->fetchAll('SHOW VARIABLES WHERE Variable_name = "version" OR Variable_name = "version_comment";');
-
-
         foreach ($details as $detail) {
             // $this->logger->info('SQL variable ' . $detail['Variable_name'], ['Value' => $detail['Value']]);
             if ($detail['Variable_name'] === 'version') {
-                $result->info[] = ['key' => 'sql_version', 'label' => 'SQL Version', 'value' => $detail['Value']];
+                $result->addInfo('sql_version', 'SQL Version', $detail['Value']);
             } else if ($detail['Variable_name'] === 'version_comment') {
-                $result->info[] = ['key' => 'sql_version_comment', 'label' => 'SQL Version (details)', 'value' => $detail['Value']];
+                $result->addInfo('sql_version_comment', 'SQL Version (details)', $detail['Value']);
             } else {
 //    $result->info[] = ['key' => 'sql_version', 'label' => 'SQL Version', 'value' => $connection->fetchOne('SELECT version() as version;')['version'] . ''];
             }
         }
 
         $result->connected = true;
+        $result->capabilities = $this->getCapabilities();
+        $result->version = \Composer\InstalledVersions::getVersion('attlaz/adapter-base');
         return $result;
     }
 }
