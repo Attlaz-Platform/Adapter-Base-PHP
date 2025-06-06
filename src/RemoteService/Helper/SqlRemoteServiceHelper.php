@@ -3,12 +3,15 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
+use Attlaz\Adapter\Base\Model\Sql\InsertResult;
+use Attlaz\Adapter\Base\Model\Sql\RemoveResult;
+use Attlaz\Adapter\Base\Model\Sql\UpdateResult;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
+use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Result;
 use Echron\Tools\VarHelper;
-use Laminas\Db\Adapter\Adapter;
-use Laminas\Db\Adapter\Driver\ResultInterface;
 use Psr\Log\LoggerAwareInterface;
 use Psr\Log\LoggerInterface;
 
@@ -20,25 +23,35 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     private bool $_debugQueries = false;
 
 
-    public function __construct(private readonly Adapter $connection)
+    public function __construct(
+        private readonly Connection $connection
+    )
     {
     }
 
     public function fetchOne(string $query, array $bind = []): mixed
     {
-        return $this->query($query, $bind)->current();
+        return $this->query($query, $bind)->fetchOne();
     }
 
 
-    public function query(string $query, array $bind = []): ResultInterface
+    public function query(string $query, array $bind = []): Result
     {
-        $statement = $this->connection->createStatement($query);
+
+        $statement = $this->connection->prepare($query);
         $result = null;
 
         $this->_debugQuery($query, $bind);
         try {
 
-            $result = $statement->execute($bind);
+            // TODO: we should introduce named parameters
+            $i = 1;
+            foreach ($bind as $b) {
+                $statement->bindValue($i, $b);
+                $i++;
+            }
+
+            $result = $statement->executeQuery();
         } catch (\Throwable $ex) {
             if ($this->logger !== null) {
                 $this->logger->error('Unable to execute query', ['ex' => $ex]);
@@ -56,24 +69,24 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     {
         $result = [];
         $rows = $this->query($query, $bind);
-        foreach ($rows as $row) {
-            $result[] = $row;
-        }
-
-        return $result;
+        return $rows->fetchAllAssociative();
+//        foreach ($rows as $row) {
+//            $result[] = $row;
+//        }
+//
+//        return $result;
     }
 
-    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): ResultInterface
+    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): InsertResult
     {
         if (count($entries) === 0) {
             throw new  \Exception('Entries are empty');
         }
-        //Create query
-        $platform = $this->connection->getPlatform();
+
         /*
          * Format table
          */
-        $table = $platform->quoteIdentifier($table);
+        $table = $this->quoteIdentifier($table);
         /*
          * Format fields
          */
@@ -92,7 +105,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 $fields = array_keys($entry);
                 $quotedFields = [];
                 foreach ($fields as $field) {
-                    $quotedFields[] = $platform->quoteIdentifier($field);
+                    $quotedFields[] = $this->quoteIdentifier($field);
                 }
             }
             $q = [];
@@ -121,9 +134,12 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         // '.$table.'  ('.$strFields.') VALUES '.$strValues.';';
 
         $this->_debugQuery($query);
-        $statement = $this->connection->createStatement($query);
+
         try {
-            return $statement->execute();
+            $affected = $this->connection->executeStatement($query);
+            $res = new InsertResult();
+            $res->affectedRows = (int)$affected;
+            return $res;
         } catch (\Exception $ex) {
             if (str_starts_with($ex->getMessage(), 'Duplicate entry')) {
                 // TODO: insert entries individually (what if some where already inserted?)
@@ -142,8 +158,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function quoteIdentifier(string $identifier): string
     {
-        return $this->connection->getPlatform()
-            ->quoteIdentifier($identifier);
+        return $this->connection->quoteIdentifier($identifier);
     }
 
     public function quoteValue(string|null|bool|int|float $value): string
@@ -159,17 +174,17 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
         }
 
-        return $this->connection->getPlatform()->quoteValue($value);
+        return $this->connection->quote($value);
 
     }
 
-    public function remove(MysqlHelperRemoveEntityCollection $removeEntries): bool
+    public function remove(MysqlHelperRemoveEntityCollection $removeEntries): RemoveResult
     {
         if (count($removeEntries) === 0) {
             if ($this->logger) {
                 $this->logger->warning('No entities to remove');
             }
-            return true;
+            return new RemoveResult(0);
         }
 
         $chunkSize = 10000;
@@ -200,11 +215,11 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $query = 'DELETE FROM `' . $removeEntries->getTable() . '` WHERE ' . $whereFields . ' IN(' . implode(', ', $queryParts) . ');';
 
             $this->_debugQuery($query);
-            $statement = $this->connection->createStatement($query);
+
             $result = null;
             try {
                 //TODO: do something with the result
-                $result = $statement->execute();
+                $result = $this->connection->executeStatement($query);
             } catch (\Throwable $ex) {
                 if ($this->logger) {
                     $this->logger->error('Unable to remove entries', [
@@ -218,14 +233,14 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 throw $ex;
             }
         }
-        return true;
+        // TODO: can we get the removed count from the result?
+        return new RemoveResult(1);
     }
 
     public function quoteIdentifiers(array $identifiers): array
     {
         foreach ($identifiers as &$identifier) {
-            $identifier = $this->connection->getPlatform()
-                ->quoteIdentifier($identifier);
+            $identifier = $this->connection->quoteIdentifier($identifier);
         }
 
         return $identifiers;
@@ -240,13 +255,13 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         return $values;
     }
 
-    public function update(MysqlHelperUpdateEntityCollection $updateEntries): bool
+    public function update(MysqlHelperUpdateEntityCollection $updateEntries): UpdateResult
     {
         if (count($updateEntries) === 0) {
             if ($this->logger) {
                 $this->logger->warning('No entities to update');
             }
-            return true;
+            return new UpdateResult();
         }
 
         //TODO: make this dependable on the amount of fields to update ($chunksize = $maxupdatesperquery/$fieldstoupdate)
@@ -319,12 +334,11 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             }
             $query .= ' WHERE ' . implode(' AND ', $delimiters) . ';';
             $this->_debugQuery($query);
-            $statement = $this->connection->createStatement($query);
 
             $result = null;
             try {
                 //TODO: do something with the result
-                $result = $statement->execute();
+                $result = $this->connection->executeStatement($query);
             } catch (\Throwable $ex) {
                 if ($this->logger !== null) {
                     $this->logger->error('Unable to update entries', [
@@ -341,7 +355,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $chunkIndex++;
         }
 
-        return true;
+        return new UpdateResult();
     }
 
     public function enableDebugQueries(): void
