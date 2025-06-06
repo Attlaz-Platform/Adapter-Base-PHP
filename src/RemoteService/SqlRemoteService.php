@@ -9,6 +9,7 @@ use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityColle
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
 use Attlaz\Adapter\Base\RemoteService\Helper\SqlRemoteServiceHelper;
 use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
+use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Echron\Tools\StringHelper;
 use Laminas\Db\Adapter\Adapter;
 use Laminas\Db\Adapter\Driver\ResultInterface;
@@ -154,7 +155,9 @@ class SqlRemoteService implements RemoteService
             if ($this->logger) {
                 $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
             }
-            throw $ex;
+            throw new ContextualException('Unable to perform query', ['query' => $query, 'parameters' => $bind], 0, $ex);
+        } catch (\Exception $ex) {
+            throw new ContextualException('Unable to perform query', ['query' => $query, 'parameters' => $bind], 0, $ex);
         }
     }
 
@@ -234,7 +237,7 @@ class SqlRemoteService implements RemoteService
                 $this->connected = true;
             } catch (\Throwable $ex) {
                 $this->connected = false;
-                throw new \Exception('Unable to connect to MYSQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', 0, $ex);
+                throw new ContextualException('Unable to connect to SQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', [], 0, $ex);
             }
         }
         $this->lastQuery = gmdate('U');
@@ -242,41 +245,9 @@ class SqlRemoteService implements RemoteService
         return $this->connected;
     }
 
-    private function disconnect(): void
-    {
-        $this->connected = false;
-        $this->sshTunnel->close();
-    }
-
-    /**
-     * @param array|ResultInterface|bool $mysqlResult
-     * @return Result
-     */
-    private function _formatResult(array|ResultInterface|bool $mysqlResult): Result
-    {
-        $affectedRows = 0;
-        $data = [];
-        if (is_array($mysqlResult)) {
-            return new Result($affectedRows, $mysqlResult);
-        }
-        if ($mysqlResult instanceof ResultInterface) {
-            $affectedRows = $mysqlResult->getAffectedRows();
-            if ($mysqlResult->isQueryResult()) {
-                foreach ($mysqlResult as $resultItem) {
-                    $data[] = $resultItem;
-                }
-            }
-            $result = new Result($affectedRows, $data);
-            $result->lastGeneratedValue = $mysqlResult->getGeneratedValue();
-            return $result;
-        }
-
-        return new Result($affectedRows, $data);
-    }
-
     public function getName(): string
     {
-        return 'Magento MySQL `' . $this->username . '@' . $this->host . ':' . $this->port . '/' . $this->database . '`';
+        return 'SQL `' . $this->username . '@' . $this->host . ':' . $this->port . '/' . $this->database . '`';
     }
 
     /**
@@ -415,6 +386,38 @@ class SqlRemoteService implements RemoteService
     public function setDriverOptions(array $driverOptions): void
     {
         $this->driverOptions = $driverOptions;
+    }
+
+    private function disconnect(): void
+    {
+        $this->connected = false;
+        $this->sshTunnel->close();
+    }
+
+    /**
+     * @param array|ResultInterface|bool $mysqlResult
+     * @return Result
+     */
+    private function _formatResult(array|ResultInterface|bool $mysqlResult): Result
+    {
+        $affectedRows = 0;
+        $data = [];
+        if (is_array($mysqlResult)) {
+            return new Result($affectedRows, $mysqlResult);
+        }
+        if ($mysqlResult instanceof ResultInterface) {
+            $affectedRows = $mysqlResult->getAffectedRows();
+            if ($mysqlResult->isQueryResult()) {
+                foreach ($mysqlResult as $resultItem) {
+                    $data[] = $resultItem;
+                }
+            }
+            $result = new Result($affectedRows, $data);
+            $result->lastGeneratedValue = $mysqlResult->getGeneratedValue();
+            return $result;
+        }
+
+        return new Result($affectedRows, $data);
     }
 
 
