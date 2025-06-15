@@ -129,6 +129,22 @@ class SqlRemoteService implements RemoteService
         return $this->sshTunnel;
     }
 
+    public function delete(string $table, array $criteria): int
+    {
+        $this->connect();
+
+        $result = $this->connection->delete($table, $criteria);
+
+
+        return (int)$result;
+    }
+
+    public function executeQuery(string $sql, array $params = [])
+    {
+        $this->connect();
+        return $this->connection->executeQuery($sql, $params);
+    }
+
     /**
      * @param string $query
      * @param array $bind
@@ -140,6 +156,7 @@ class SqlRemoteService implements RemoteService
         $this->connect();
 
         try {
+
             $queryResult = $this->_helper->query($query, $bind);
 
             return $this->_formatResult($queryResult);
@@ -262,13 +279,18 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return $this->connection->fetchOne($query, $bind);
+        $x = $this->connection->fetchAllAssociative($query, $bind);
+
+        if (count($x) === 1) {
+            return $x[0];
+        }
+        return null;
     }
 
     /**
      * @throws \Exception
      */
-    public function fetchAll(string $query, array $bind = []): mixed
+    public function fetchAll(string $query, array $bind = []): array
     {
         $this->connect();
 
@@ -400,13 +422,24 @@ class SqlRemoteService implements RemoteService
      */
     private function _formatResult(array|DBALResult|bool $mysqlResult): Result
     {
+        // echo 'Format result' . PHP_EOL;
         // TODO: this is not a good method, the result can be anything, there is a lot of overhead
         $affectedRows = 0;
         $data = [];
         if (is_array($mysqlResult)) {
+            // var_dump($mysqlResult);
             return new Result($affectedRows, $mysqlResult);
         }
         if ($mysqlResult instanceof DBALResult) {
+
+
+            $affectedRows = $mysqlResult->rowCount();
+            if (is_numeric($affectedRows)) {
+                return new Result($affectedRows, []);
+            }
+            // var_dump($affectedRows);
+            //  echo get_class($mysqlResult);
+            // var_dump($mysqlResult);
             //  $affectedRows = 0;// $mysqlResult->getAffectedRows();
             // if ($mysqlResult->isQueryResult()) {
 //            foreach ($mysqlResult as $resultItem) {
