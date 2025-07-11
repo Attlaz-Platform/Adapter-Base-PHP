@@ -98,7 +98,7 @@ class SqlRemoteService implements RemoteService
         }
     }
 
-    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null, bool $verbose = true): void
+    public function useSSHTunnel(string $authFile, string $user, string $host, int|null $port = null, bool $verbose = true): void
     {
 
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);

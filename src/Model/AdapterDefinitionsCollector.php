@@ -6,5 +6,5 @@ namespace Attlaz\Adapter\Base\Model;
 
 interface AdapterDefinitionsCollector
 {
-    public function getDefinitions(ConfigProvider $config = null): array;
+    public function getDefinitions(ConfigProvider|null $config = null): array;
 }

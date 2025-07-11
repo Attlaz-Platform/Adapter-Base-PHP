@@ -17,7 +17,7 @@ abstract class BaseRepository implements LoggerAwareInterface
     public function __construct(
         protected RemoteService|null  $_remoteService,
         protected CacheInterface|null $_cacheRepository = null,
-        LoggerInterface               $logger = null
+        LoggerInterface|null          $logger = null
     )
     {
         $this->logger = $logger;

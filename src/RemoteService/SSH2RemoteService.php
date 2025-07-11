@@ -57,7 +57,7 @@ class SSH2RemoteService implements LoggerAwareInterface
         $this->passwordIsKeyFile = false;
     }
 
-    public function authenticateWithKeyFile(string $username, string $keyFilePath, string $passphrase = null): void
+    public function authenticateWithKeyFile(string $username, string $keyFilePath, string|null $passphrase = null): void
     {
         if (!\file_exists($keyFilePath)) {
             throw new \Exception('Unable to authenticate: key file "' . $keyFilePath . '" does not exist');
@@ -229,11 +229,11 @@ class SSH2RemoteService implements LoggerAwareInterface
     }
 
     public function execute(
-        string   $command,
-        callable $outputCallback = null,
-        string   $lineSeparator = '',
-        bool     $pty = false,
-        int      $timeout = null
+        string        $command,
+        callable|null $outputCallback = null,
+        string        $lineSeparator = '',
+        bool          $pty = false,
+        int|null      $timeout = null
     ): string
     {
         if ($this->logger !== null) {

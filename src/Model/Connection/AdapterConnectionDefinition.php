@@ -23,7 +23,7 @@ class AdapterConnectionDefinition extends AdapterConnection
      * @param string|null $default
      * @return string|null
      */
-    public function getConfiguration(string $key, string $default = null): string|null
+    public function getConfiguration(string $key, string|null $default = null): string|null
     {
         if (isset($this->configuration[$key]) && $this->configuration[$key] !== null) {
             return $this->configuration[$key];
