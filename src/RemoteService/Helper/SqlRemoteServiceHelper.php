@@ -10,7 +10,6 @@ use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Doctrine\DBAL\Connection;
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Result;
 use Echron\Tools\VarHelper;
 use Psr\Log\LoggerAwareInterface;
@@ -180,8 +179,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             // TODO: won't this be bad for rounding?
             return (string)$value;
         }
-        return AbstractPlatform::quoteStringLiteral($value);
-        // return $this->connection->quote($value);
+        //return AbstractPlatform::quoteStringLiteral($value);
+        return $this->connection->quote($value);
 
     }
 
@@ -256,7 +255,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
     public function quoteValues(array $values): array
     {
         return array_map(function ($x) {
-            return $this->connection->quote($x);
+            return $this->quoteValue($x);
         }, $values);
 //        foreach ($values as &$value) {
 //            $value = $this->quoteValue($value);
