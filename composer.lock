@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "4c84f676dc0012ecd195c42c89b498ad",
+    "content-hash": "1e0d3aa7989c098f71661863b3a57005",
     "packages": [
         {
             "name": "attlaz/attlaz-monolog",
