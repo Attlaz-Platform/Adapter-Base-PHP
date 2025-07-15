@@ -139,6 +139,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $affected = $this->connection->executeStatement($query);
             $res = new InsertResult();
             $res->affectedRows = (int)$affected;
+            $res->lastInsertedId = $this->connection->lastInsertId();
+
             return $res;
         } catch (\Exception $ex) {
             if (str_starts_with($ex->getMessage(), 'Duplicate entry')) {
