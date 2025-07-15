@@ -10,6 +10,7 @@ use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Result;
 use Echron\Tools\VarHelper;
 use Psr\Log\LoggerAwareInterface;
@@ -112,7 +113,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             foreach ($fields as $field) {
                 if (array_key_exists($field, $entry)) {
                     $value = $entry[$field];
-
+                    // TODO: use prepared statement instead
                     $q[] = $this->quoteValue($value);
 
 
@@ -170,13 +171,17 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
         if (\is_bool($value)) {
             if ($value) {
-                $value = 1;
+                $value = '1';
             } else {
-                $value = 0;
+                $value = '0';
             }
         }
-
-        return $this->connection->quote($value);
+        if (is_numeric($value)) {
+            // TODO: won't this be bad for rounding?
+            $value = (string)$value;
+        }
+        return AbstractPlatform::quoteStringLiteral($value);
+        // return $this->connection->quote($value);
 
     }
 
