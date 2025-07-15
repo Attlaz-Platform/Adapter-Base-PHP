@@ -17,14 +17,14 @@
   "require": {
     "php": "^8.1",
     "echron/datatypes": "^1.6.0|^2.0.0",
-    "echron/tools": "^1.7.0",
-    "phpseclib/phpseclib": "^3.0.43",
+    "echron/tools": "^1.7.2",
+    "phpseclib/phpseclib": "^3.0.46",
     "attlaz/client": "^1.14.0",
     "psr/simple-cache": "^3",
     "psr/log": "^1 | ^2 | ^3",
     "attlaz/attlaz-monolog": "^2.1.2",
-    "ext-json": "*",
-    "doctrine/dbal": "^4.2"
+    "doctrine/dbal": "^4.2.5",
+    "ext-json": "*"
   },
   "require-dev": {
     "phpunit/phpunit": "^10.5",
