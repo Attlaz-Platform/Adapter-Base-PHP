@@ -11,7 +11,6 @@ use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityColle
 use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Exception\DriverException;
-use Doctrine\DBAL\Platforms\AbstractPlatform;
 use Doctrine\DBAL\Result;
 use Echron\Tools\VarHelper;
 use Psr\Log\LoggerAwareInterface;
@@ -188,8 +187,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             // TODO: won't this be bad for rounding?
             return (string)$value;
         }
-        return AbstractPlatform::quoteStringLiteral($value);
-        // return $this->connection->quote($value);
+        //return AbstractPlatform::quoteStringLiteral($value);
+        return $this->connection->quote($value);
 
     }
 
