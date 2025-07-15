@@ -171,14 +171,14 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
         if (\is_bool($value)) {
             if ($value) {
-                $value = '1';
+                return '1';
             } else {
-                $value = '0';
+                return '0';
             }
         }
         if (is_numeric($value)) {
             // TODO: won't this be bad for rounding?
-            $value = (string)$value;
+            return (string)$value;
         }
         return AbstractPlatform::quoteStringLiteral($value);
         // return $this->connection->quote($value);
@@ -255,11 +255,14 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function quoteValues(array $values): array
     {
-        foreach ($values as &$value) {
-            $value = $this->quoteValue($value);
-        }
-
-        return $values;
+        return array_map(function ($x) {
+            return $this->connection->quote($x);
+        }, $values);
+//        foreach ($values as &$value) {
+//            $value = $this->quoteValue($value);
+//        }
+//
+//        return $values;
     }
 
     public function update(MysqlHelperUpdateEntityCollection $updateEntries): UpdateResult

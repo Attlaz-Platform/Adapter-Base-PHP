@@ -361,7 +361,7 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return $this->connection->quote($value);
+        return $this->_helper->quoteValue($value);
     }
 
     /**
@@ -371,15 +371,13 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return array_map(function ($x) {
-            return $this->connection->quote($x);
-        }, $values);
+        return $this->_helper->quoteValues($values);
     }
 
     /**
      * @throws \Exception
      */
-    public function getLastInsertId(): mixed
+    public function getLastInsertId(): int|string
     {
         $this->connect();
 
