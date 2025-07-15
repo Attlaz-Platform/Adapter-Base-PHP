@@ -263,8 +263,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function quoteValues(array $values): array
     {
-        return array_map(function ($x) {
-            return $this->connection->quote($x);
+        return array_map(function ($value) {
+            return $this->quoteValue($value);
         }, $values);
 //        foreach ($values as &$value) {
 //            $value = $this->quoteValue($value);
