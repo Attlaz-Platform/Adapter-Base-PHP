@@ -23,7 +23,7 @@ class SqlRemoteService implements RemoteService
 {
 
 
-    protected string|null $lastQuery = null;
+    protected int|null $lastQuery = null;
     protected bool $connected = false;
     protected int $port;
     protected string $host;
@@ -47,6 +47,7 @@ class SqlRemoteService implements RemoteService
     private bool $sshTunnelVerbose = false;
 
     private int $maxQueryRetries = 2;
+    private string $charset = 'utf8mb4';
 
     private array|null $options = null;
     private array|null $driverOptions = null;
@@ -183,7 +184,7 @@ class SqlRemoteService implements RemoteService
     {
         if ($this->connected) {
             $reconnectAfter = 20;
-            $secondsSinceLastQuery = gmdate('U') - $this->lastQuery;
+            $secondsSinceLastQuery = \time() - $this->lastQuery;
 
             if ($secondsSinceLastQuery > $reconnectAfter) {
                 if ($this->logger) {
@@ -216,7 +217,7 @@ class SqlRemoteService implements RemoteService
                     'password' => $this->password,
                     'host' => $this->host,
                     'port' => $this->port,
-                    'charset' => 'utf8',
+                    'charset' => $this->charset,
                 ];
 
                 if ($this->options !== null) {
@@ -259,7 +260,7 @@ class SqlRemoteService implements RemoteService
                 throw new ContextualException('Unable to connect to SQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', [], 0, $ex);
             }
         }
-        $this->lastQuery = gmdate('U');
+        $this->lastQuery = \time();
 
         return $this->connected;
     }
@@ -411,6 +412,11 @@ class SqlRemoteService implements RemoteService
     public function setMaxQueryRetries(int $maxQueryRetries): void
     {
         $this->maxQueryRetries = $maxQueryRetries;
+    }
+
+    public function setCharset(string $charset): void
+    {
+        $this->charset = $charset;
     }
 
     private function disconnect(): void
