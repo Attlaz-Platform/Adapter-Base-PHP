@@ -248,13 +248,13 @@ class SSH2RemoteService implements LoggerAwareInterface
         $output = [];
 
         $exception = null;
-        $old = error_reporting(0);
 
-//$this->sshClient->send
+        // Suppress PHP warnings from underlying stream operations (fsockopen, stream_select)
+        // that phpseclib may emit on network failures
+        $previousErrorReporting = \error_reporting(0);
 
         $this->sshClient->setKeepAlive(20);
-        if (!\is_null($timeout)) {
-//            \var_dump('Set timeout ' . $timeout);
+        if ($timeout !== null) {
             $this->sshClient->setTimeout($timeout);
         } else {
             $this->sshClient->setTimeout(0);
@@ -263,63 +263,25 @@ class SSH2RemoteService implements LoggerAwareInterface
             $this->sshClient->enablePTY();
         }
         try {
-//            $time = time();
-
-//            $this->sshClient->read()
-
-//            $this->sshClient->enableQuietMode();
-
-
             $callback = function (string $line) use (&$output, $outputCallback) {
-                //TODO: only send ping on certain intervals, not every time
-//                echo 'RAW ' . $line . \PHP_EOL;
-//                if ($time < (time() - (30))) {
-//                    $p = $this->sshClient->ping();
-//                    \var_dump($p);
-//                    $time = time();
-//                }
-
-//                if (false) {
-//                    $err = $this->sshClient->getStdError();
-//                    if ($err !== '') {
-//                        \var_dump('ERR: ' . $err);
-//                    }
-//                }
-
-
                 $line = $this->cleanLine($line);
                 if ($line !== '') {
-                    //echo 'L: ' . $line . PHP_EOL;
                     $output[] = $line;
 
-                    if (!is_null($outputCallback) && \is_callable($outputCallback)) {
+                    if ($outputCallback !== null) {
                         $outputCallback($line);
                     }
                 }
             };
 
-
             $result = $this->sshClient->exec($command, $callback);
 
-            //var_dump($this->sshClient->isTimeout());
             if ($pty) {
-                $hasMore = true;
-                while ($hasMore) {
-                    $data = $this->sshClient->read();
-                    //\var_dump($data);
-//                    $hasMore = $data !== null;
-//                    echo 'X ' . $data . \PHP_EOL;
-
-                    // echo 'D ' . $data . PHP_EOL;
-                    if (!is_null($outputCallback) && \is_callable($outputCallback)) {
-                        $outputCallback($data);
-                    }
-
-                    $hasMore = false;
-
+                $data = $this->sshClient->read();
+                if ($outputCallback !== null) {
+                    $outputCallback($data);
                 }
             }
-
 
             if ($this->sshClient->isTimeout()) {
                 $exception = new \Exception('Unable to execute command (Timeout error)');
@@ -330,36 +292,25 @@ class SSH2RemoteService implements LoggerAwareInterface
                     $exception = ExceptionHelper::getLastError();
                 } else {
                     $sshError = $this->sshClient->getLastError();
-                    if (!\is_null($sshError) && !empty($sshError)) {
+                    if ($sshError !== null && $sshError !== '') {
                         $exception = new \Exception('Unable to execute command (' . $sshError . ')');
                     } else {
                         $exception = new \Exception('Unable to execute command');
                     }
-
                 }
             }
         } catch (\Throwable $ex) {
             $exception = $ex;
+        } finally {
+            if ($pty) {
+                $this->sshClient->disablePTY();
+            }
+            $this->sshClient->setTimeout($this->timeout);
+            \error_reporting($previousErrorReporting);
         }
 
-        $err = $this->sshClient->getStdError();
-        if ($err !== '') {
-//            \var_dump($err);
-//            die('---');
-//            $exception = new \Exception($err);
-//            \var_dump('ERR: ' . $err);
-        }
-
-        if ($pty) {
-            $this->sshClient->disablePTY();
-        }
-        $this->sshClient->setTimeout($this->timeout);
-
-        error_reporting($old);
-
-        if (!\is_null($exception)) {
-//            var_dump($this->sshClient->getLog());
-            throw  $exception;
+        if ($exception !== null) {
+            throw $exception;
         }
 
         return \implode($lineSeparator, $output);
@@ -474,9 +425,9 @@ class SSH2RemoteService implements LoggerAwareInterface
 //            $log = $this->sshClient->getLog();
 //            \var_dump($log);
         if ($error !== null) {
-            if (str_starts_with($error, 'SSH_MSG_USERAUTH_FAILURE')) {
-                throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
-            }
+//            if (str_starts_with($error, 'SSH_MSG_USERAUTH_FAILURE')) {
+//                throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
+//            }
 
             throw new \Exception('Unable to authenticate (unknown reason: ' . $error . ')');
         }
