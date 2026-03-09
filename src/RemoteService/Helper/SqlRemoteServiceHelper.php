@@ -108,7 +108,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         $res->lastInsertedId = null;
 
         /** @var array[] $entries */
-        foreach ($arrEntriesChunks as $entries) {
+        foreach ($arrEntriesChunks as $chunkIndex => $entries) {
             $values = [];
             foreach ($entries as $entry) {
                 if (!\is_array($entry)) {
@@ -152,6 +152,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 if ($this->logger) {
                     $this->logger->error('Unable to insert entries', [
                         'table' => $table,
+                        'chunk_index' => $chunkIndex,
                         'entries' => $entries,
                         'ex' => $ex,
                     ]);
@@ -180,11 +181,10 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
             return '0';
         }
-        if (\is_numeric($value)) {
-            // TODO: won't this be bad for rounding?
+        // If the value is a number, return as it is (make sure to not use is_number as it mistakes 193E514 as scientific number but it's too big to store as a double in Mysql)
+        if (\is_int($value) || \is_float($value)) {
             return (string)$value;
         }
-        //return AbstractPlatform::quoteStringLiteral($value);
         return $this->connection->quote($value);
 
     }
