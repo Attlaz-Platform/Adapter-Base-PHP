@@ -93,6 +93,16 @@ class SSH2 extends \phpseclib3\Net\SSH2
             $this->logger->debug('[SSH2] reConnect', ['Instance' => $this->label, 'Seconds since last command' => $this->getSecondsSinceLastCommand()]);
         }
         $this->disconnect();
-        $this->login($this->username, $this->loginArgs);
+        try {
+            $this->login($this->username, $this->loginArgs);
+        } catch (\Exception $ex) {
+            if ($this->logger !== null) {
+                $this->logger->error('[SSH2] Failed to reconnect', [
+                    'Instance' => $this->label,
+                    'ex' => $ex,
+                ]);
+            }
+            throw $ex;
+        }
     }
 }

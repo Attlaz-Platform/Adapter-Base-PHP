@@ -206,7 +206,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
 
         $arrEntriesChunks = \array_chunk($arrEntries, $chunkSize);
-        $chunkIndex = 0;
+        $totalRemovedRows = 0;
         /** @var MysqlHelperRemoveEntity[] $entries */
         foreach ($arrEntriesChunks as $entries) {
             $fields = $removeEntries->getFields();
@@ -223,14 +223,13 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 $queryParts[] = '(' . \implode(',', $fieldValues) . ')';
             }
 
-            $query = 'DELETE FROM `' . $removeEntries->getTable() . '` WHERE ' . $whereFields . ' IN(' . \implode(', ', $queryParts) . ');';
+            $query = 'DELETE FROM ' . $this->quoteIdentifier($removeEntries->getTable()) . ' WHERE ' . $whereFields . ' IN(' . \implode(', ', $queryParts) . ');';
 
             $this->_debugQuery($query);
 
-            $result = null;
             try {
-                //TODO: do something with the result
-                $result = $this->connection->executeStatement($query);
+                $affected = $this->connection->executeStatement($query);
+                $totalRemovedRows += (int)$affected;
             } catch (\Throwable $ex) {
                 if ($this->logger) {
                     $this->logger->error('Unable to remove entries', [
@@ -244,8 +243,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 throw $ex;
             }
         }
-        // TODO: can we get the removed count from the result?
-        return new RemoveResult(1);
+        return new RemoveResult($totalRemovedRows);
     }
 
     public function quoteIdentifiers(array $identifiers): array
@@ -290,7 +288,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $arrEntries[] = $entry;
         }
         $arrEntriesChunks = \array_chunk($arrEntries, $chunkSize);
-        $chunkIndex = 0;
         /** @var MysqlHelperUpdateEntity[] $entries */
         foreach ($arrEntriesChunks as $entries) {
             $dataFields = null;
@@ -312,7 +309,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 }
             }
 
-            $query = 'UPDATE `' . $updateEntries->getTable() . '` SET ';
+            $query = 'UPDATE ' . $this->quoteIdentifier($updateEntries->getTable()) . ' SET ';
             $i = 0;
             foreach ($dataFields as $dataField => $quotedDataField) {
                 $query .= ' ' . $quotedDataField . ' = CASE ';
@@ -349,10 +346,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $query .= ' WHERE ' . \implode(' AND ', $delimiters) . ';';
             $this->_debugQuery($query);
 
-            $result = null;
             try {
-                //TODO: do something with the result
-                $result = $this->connection->executeStatement($query);
+                $this->connection->executeStatement($query);
             } catch (\Throwable $ex) {
                 if ($this->logger !== null) {
                     $this->logger->error('Unable to update entries', [
@@ -365,8 +360,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
                 throw $ex;
             }
-
-            $chunkIndex++;
         }
 
         return new UpdateResult();

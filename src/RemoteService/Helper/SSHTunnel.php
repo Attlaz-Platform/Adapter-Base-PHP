@@ -62,8 +62,11 @@ class SSHTunnel implements LoggerAwareInterface
         return $securedAuthFile;
     }
 
-    private function getTempDir(): string
+    private function getTempDir(int $attempt = 0): string
     {
+        if ($attempt >= 10) {
+            throw new \Exception('Unable to create temporary directory after ' . $attempt . ' attempts');
+        }
         $rand = StringHelper::generateGuid();
         $tmpDir = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . $rand;
         if (!\is_dir($tmpDir)) {
@@ -72,7 +75,7 @@ class SSHTunnel implements LoggerAwareInterface
             return $tmpDir;
         }
 
-        return $this->getTempDir();
+        return $this->getTempDir($attempt + 1);
     }
 
     public function close(): void

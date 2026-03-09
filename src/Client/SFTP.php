@@ -248,7 +248,17 @@ class SFTP extends \phpseclib3\Net\SFTP
             ]);
         }
         $this->disconnect();
-        $this->login($this->username, $this->loginArgs);
+        try {
+            $this->login($this->username, $this->loginArgs);
+        } catch (\Exception $ex) {
+            if ($this->logger !== null) {
+                $this->logger->error('[SFTP] Failed to reconnect', [
+                    'Instance' => $this->label,
+                    'ex' => $ex,
+                ]);
+            }
+            throw $ex;
+        }
 
     }
 }
