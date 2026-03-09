@@ -46,6 +46,8 @@ class SqlRemoteService implements RemoteService
     private string $sshTunnelRemoteHost;
     private bool $sshTunnelVerbose = false;
 
+    private int $maxQueryRetries = 2;
+
     private array|null $options = null;
     private array|null $driverOptions = null;
 
@@ -151,7 +153,7 @@ class SqlRemoteService implements RemoteService
      * @return Result
      * @throws \Throwable
      */
-    public function query(string $query, array $bind = []): Result
+    public function query(string $query, array $bind = [], int $retryCount = 0): Result
     {
         $this->connect();
 
@@ -162,14 +164,12 @@ class SqlRemoteService implements RemoteService
             return $this->_formatResult($queryResult);
         } catch (\Exception $ex) {
             // TODO: this might be a different error when switching to Doctrine
-            if ($ex->getMessage() === 'MySQL server has gone away') {
-                $this->logger->warning('MySQL server has gone away: closing connection & connecting again');
-                //Reconnect & execute query (should we wait a second before reconnecting?
+            if ($retryCount < $this->maxQueryRetries && $ex->getMessage() === 'MySQL server has gone away') {
+                if ($this->logger) {
+                    $this->logger->warning('MySQL server has gone away: closing connection & connecting again', ['retry count' => $retryCount]);
+                }
                 $this->disconnect();
-                //TODO: keep track of retries so we don't get into an infinit loop when we are unable to connect to
-                // the server
-                //TODO: should we reconnect immediately or wait a second
-                return $this->query($query, $bind);
+                return $this->query($query, $bind, $retryCount + 1);
             }
 
             if ($this->logger) {
@@ -223,7 +223,7 @@ class SqlRemoteService implements RemoteService
                     $cnf['options'] = $this->options;
                 }
                 if ($this->driverOptions !== null) {
-                    $cnf['driverOptions '] = $this->driverOptions;
+                    $cnf['driverOptions'] = $this->driverOptions;
                 }
 
 
@@ -406,6 +406,11 @@ class SqlRemoteService implements RemoteService
     public function setDriverOptions(array $driverOptions): void
     {
         $this->driverOptions = $driverOptions;
+    }
+
+    public function setMaxQueryRetries(int $maxQueryRetries): void
+    {
+        $this->maxQueryRetries = $maxQueryRetries;
     }
 
     private function disconnect(): void
