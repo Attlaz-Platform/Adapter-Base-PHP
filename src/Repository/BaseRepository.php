@@ -23,18 +23,18 @@ abstract class BaseRepository implements LoggerAwareInterface
         $this->logger = $logger;
     }
 
-    final public function getRemoteService(): RemoteService
+    final public function getRemoteService(): RemoteService|null
     {
         return $this->_remoteService;
     }
 
-    final public function getCacheRepository(): CacheInterface
+    final public function getCacheRepository(): CacheInterface|null
     {
         return $this->_cacheRepository;
     }
 
 
-    public function setCache(CacheInterface $cache): void
+    public function setCache(CacheInterface|null $cache): void
     {
         $this->_cacheRepository = $cache;
     }

@@ -416,7 +416,9 @@ class SqlRemoteService implements RemoteService
     private function disconnect(): void
     {
         $this->connected = false;
-        $this->sshTunnel->close();
+        if ($this->sshTunnel !== null) {
+            $this->sshTunnel->close();
+        }
     }
 
     /**
