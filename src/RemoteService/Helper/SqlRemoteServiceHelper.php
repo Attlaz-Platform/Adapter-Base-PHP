@@ -82,12 +82,23 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
          */
         $table = $this->quoteIdentifier($table);
         /*
-         * Format fields
+         * Format fields from first entry
          */
-        $fields = null;
+        $firstEntry = $arrEntries[0];
+        if (!\is_array($firstEntry)) {
+            throw new \Exception('Entry should be array, ' . VarHelper::getType($firstEntry) . ' given (' . \json_encode($firstEntry, JSON_THROW_ON_ERROR) . ')');
+        }
+        $fields = \array_keys($firstEntry);
         $quotedFields = [];
+        foreach ($fields as $field) {
+            $quotedFields[] = $this->quoteIdentifier($field);
+        }
+
+        $insertKeyword = $addIgnoreFlag ? 'INSERT IGNORE INTO ' : 'INSERT INTO ';
+        $queryPrefix = $insertKeyword . $table . ' (' . \implode(',', $quotedFields) . ') VALUES ';
+
         /*
-         * Format values
+         * Format values in chunks
          */
         $chunkSize = 1000;
         $arrEntriesChunks = \array_chunk($arrEntries, $chunkSize);
@@ -103,34 +114,20 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 if (!\is_array($entry)) {
                     throw new \Exception('Entry should be array, ' . VarHelper::getType($entry) . ' given (' . \json_encode($entry, JSON_THROW_ON_ERROR) . ')');
                 }
-                if ($fields === null) {
-                    $fields = \array_keys($entry);
-                    $quotedFields = [];
-                    foreach ($fields as $field) {
-                        $quotedFields[] = $this->quoteIdentifier($field);
-                    }
-                }
                 $q = [];
                 foreach ($fields as $field) {
                     if (\array_key_exists($field, $entry)) {
                         $value = $entry[$field];
                         // TODO: use prepared statement instead
                         $q[] = $this->quoteValue($value);
-
-
                     } else {
                         throw new ContextualException('Unable to build query, field `' . $field . '` not found in entry', ['entry' => $entry]);
                     }
                 }
                 $values[] = '(' . \implode(',', $q) . ')';
             }
-            $strValues = \implode(',', $values);
 
-            if ($addIgnoreFlag) {
-                $query = 'INSERT IGNORE INTO ' . $table . ' (' . \implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
-            } else {
-                $query = 'INSERT INTO ' . $table . ' (' . \implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
-            }
+            $query = $queryPrefix . \implode(',', $values) . ';';
 
             //''
             // '.$table.'  ('.$strFields.') VALUES '.$strValues.';';
