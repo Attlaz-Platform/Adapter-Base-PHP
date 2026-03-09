@@ -47,18 +47,15 @@ class SSH2 extends \phpseclib3\Net\SSH2
         if ($this->logger !== null) {
             $this->logger->debug('[SSH2] login', ['Instance' => $this->label, 'Username' => $username, 'Seconds since last command' => $this->getSecondsSinceLastCommand()]);
         }
-        if (is_array($args)) {
-            $args = $args[0];
-        }
         $this->username = $username;
-        $this->loginArgs = $args;
-        $succes = parent::login($this->username, $this->loginArgs);
-        if ($succes !== false) {
+        $this->loginArgs = $args[0] ?? null;
+        $success = parent::login($username, ...$args);
+        if ($success !== false) {
             $this->updateLastCommandTime();
         } else {
             throw new \Exception('Unable to connect to SSH2 `' . $this->label . '`');
         }
-        return $succes;
+        return $success;
     }
 
     public function disconnect(): void

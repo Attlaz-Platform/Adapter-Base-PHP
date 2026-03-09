@@ -73,18 +73,15 @@ class SFTP extends \phpseclib3\Net\SFTP
                 'Seconds since last command' => $this->getSecondsSinceLastCommand(),
             ]);
         }
-        if (is_array($args)) {
-            $args = $args[0];
-        }
         $this->username = $username;
-        $this->loginArgs = $args;
-        $succes = parent::login($this->username, $this->loginArgs);
-        if ($succes !== false) {
+        $this->loginArgs = $args[0] ?? null;
+        $success = parent::login($username, ...$args);
+        if ($success !== false) {
             $this->updateLastCommandTime();
         } else {
             throw new \Exception('Unable to authenticate to SFTP `' . $this->label . '`');
         }
-        return $succes;
+        return $success;
     }
 
     public function disconnect(): void
@@ -205,11 +202,12 @@ class SFTP extends \phpseclib3\Net\SFTP
 
     private function determineError(): string|null
     {
-        // TODO: can we further improve this?
-        //  var_dump($this->sftpClient->getSFTPErrors());
+        // TODO: can we further improve detection of various errors to show a more human readable error?
         $lastSFTPError = $this->getLastSFTPError();
         if ($lastSFTPError === '') {
-            var_dump($this->getErrors());
+            if ($this->logger !== null) {
+                $this->logger->debug('[SFTP] Unknown error', ['errors' => $this->getErrors()]);
+            }
             $lastSFTPError = 'Unknown SFTP Error';
         }
         return $lastSFTPError;
