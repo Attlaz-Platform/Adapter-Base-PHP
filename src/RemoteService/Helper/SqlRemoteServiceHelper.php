@@ -10,6 +10,7 @@ use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntity;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Doctrine\DBAL\Connection;
+use Doctrine\DBAL\Exception\DriverException;
 use Doctrine\DBAL\Result;
 use Echron\Tools\VarHelper;
 use Psr\Log\LoggerAwareInterface;
@@ -67,19 +68,12 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function fetchAll(string $query, array $bind = []): array
     {
-        $result = [];
-        $rows = $this->query($query, $bind);
-        return $rows->fetchAllAssociative();
-//        foreach ($rows as $row) {
-//            $result[] = $row;
-//        }
-//
-//        return $result;
+        return $this->query($query, $bind)->fetchAllAssociative();
     }
 
-    public function insert(string $table, array $entries, bool $addIgnoreFlag = false): InsertResult
+    public function insert(string $table, array $arrEntries, bool $addIgnoreFlag = false): InsertResult
     {
-        if (count($entries) === 0) {
+        if (\count($arrEntries) === 0) {
             throw new  \Exception('Entries are empty');
         }
 
@@ -88,72 +82,86 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
          */
         $table = $this->quoteIdentifier($table);
         /*
-         * Format fields
+         * Format fields from first entry
          */
-        $fields = null;
+        $firstEntry = $arrEntries[0];
+        if (!\is_array($firstEntry)) {
+            throw new \Exception('Entry should be array, ' . VarHelper::getType($firstEntry) . ' given (' . \json_encode($firstEntry, JSON_THROW_ON_ERROR) . ')');
+        }
+        $fields = \array_keys($firstEntry);
         $quotedFields = [];
+        foreach ($fields as $field) {
+            $quotedFields[] = $this->quoteIdentifier($field);
+        }
+
+        $insertKeyword = $addIgnoreFlag ? 'INSERT IGNORE INTO ' : 'INSERT INTO ';
+        $queryPrefix = $insertKeyword . $table . ' (' . \implode(',', $quotedFields) . ') VALUES ';
+
         /*
-         * Format values
+         * Format values in chunks
          */
+        $chunkSize = 1000;
+        $arrEntriesChunks = \array_chunk($arrEntries, $chunkSize);
 
-        $values = [];
-        foreach ($entries as $entry) {
-            if (!is_array($entry)) {
-                throw new \Exception('Entry should be array, ' . VarHelper::getType($entry) . ' given (' . json_encode($entry) . ')');
-            }
-            if ($fields === null) {
-                $fields = array_keys($entry);
-                $quotedFields = [];
+        $res = new InsertResult();
+        $res->affectedRows = 0;
+        $res->lastInsertedId = null;
+
+        /** @var array[] $entries */
+        foreach ($arrEntriesChunks as $chunkIndex => $entries) {
+            $values = [];
+            foreach ($entries as $entry) {
+                if (!\is_array($entry)) {
+                    throw new \Exception('Entry should be array, ' . VarHelper::getType($entry) . ' given (' . \json_encode($entry, JSON_THROW_ON_ERROR) . ')');
+                }
+                $q = [];
                 foreach ($fields as $field) {
-                    $quotedFields[] = $this->quoteIdentifier($field);
+                    if (\array_key_exists($field, $entry)) {
+                        $value = $entry[$field];
+                        // TODO: use prepared statement instead
+                        $q[] = $this->quoteValue($value);
+                    } else {
+                        throw new ContextualException('Unable to build query, field `' . $field . '` not found in entry', ['entry' => $entry]);
+                    }
                 }
+                $values[] = '(' . \implode(',', $q) . ')';
             }
-            $q = [];
-            foreach ($fields as $field) {
-                if (array_key_exists($field, $entry)) {
-                    $value = $entry[$field];
 
-                    $q[] = $this->quoteValue($value);
+            $query = $queryPrefix . \implode(',', $values) . ';';
 
+            //''
+            // '.$table.'  ('.$strFields.') VALUES '.$strValues.';';
 
-                } else {
-                    throw new ContextualException('Unable to build query, field `' . $field . '` not found in entry', ['entry' => $entry]);
-                }
-            }
-            $values[] = '(' . implode(',', $q) . ')';
-        }
-        $strValues = implode(',', $values);
-
-        if ($addIgnoreFlag) {
-            $query = 'INSERT IGNORE INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
-        } else {
-            $query = 'INSERT INTO ' . $table . ' (' . implode(',', $quotedFields) . ') VALUES ' . $strValues . ';';
-        }
-
-        //''
-        // '.$table.'  ('.$strFields.') VALUES '.$strValues.';';
-
-        $this->_debugQuery($query);
-
-        try {
-            $affected = $this->connection->executeStatement($query);
-            $res = new InsertResult();
-            $res->affectedRows = (int)$affected;
-            return $res;
-        } catch (\Exception $ex) {
-            if (str_starts_with($ex->getMessage(), 'Duplicate entry')) {
-                // TODO: insert entries individually (what if some where already inserted?)
-            }
-            if ($this->logger) {
-                $this->logger->error('Unable to insert entries', [
-                    'table' => $table,
-                    'entries' => $entries,
-                    'ex' => $ex,
-                ]);
-            }
             $this->_debugQuery($query);
-            throw $ex;
+
+            try {
+                $affected = $this->connection->executeStatement($query);
+                $res->affectedRows += (int)$affected;
+                $res->lastInsertedId = null;
+                try {
+                    $res->lastInsertedId = $this->connection->lastInsertId();
+                } catch (DriverException $ex) {
+                    if (!str_contains($ex->getMessage(), 'No identity value was generated by the last statement')) {
+                        throw $ex;
+                    }
+                }
+            } catch (\Exception $ex) {
+                if (\str_starts_with($ex->getMessage(), 'Duplicate entry')) {
+                    // TODO: insert entries individually (what if some where already inserted?)
+                }
+                if ($this->logger) {
+                    $this->logger->error('Unable to insert entries', [
+                        'table' => $table,
+                        'chunk_index' => $chunkIndex,
+                        'entries' => $entries,
+                        'ex' => $ex,
+                    ]);
+                }
+                $this->_debugQuery($query);
+                throw $ex;
+            }
         }
+        return $res;
     }
 
     public function quoteIdentifier(string $identifier): string
@@ -168,19 +176,22 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         }
         if (\is_bool($value)) {
             if ($value) {
-                $value = 1;
-            } else {
-                $value = 0;
+                return '1';
             }
-        }
 
+            return '0';
+        }
+        // If the value is a number, return as it is (make sure to not use is_number as it mistakes 193E514 as scientific number but it's too big to store as a double in Mysql)
+        if (\is_int($value) || \is_float($value)) {
+            return (string)$value;
+        }
         return $this->connection->quote($value);
 
     }
 
     public function remove(MysqlHelperRemoveEntityCollection $removeEntries): RemoveResult
     {
-        if (count($removeEntries) === 0) {
+        if (\count($removeEntries) === 0) {
             if ($this->logger) {
                 $this->logger->warning('No entities to remove');
             }
@@ -194,8 +205,8 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $arrEntries[] = $entry;
         }
 
-        $arrEntriesChunks = array_chunk($arrEntries, $chunkSize);
-        $chunkIndex = 0;
+        $arrEntriesChunks = \array_chunk($arrEntries, $chunkSize);
+        $totalRemovedRows = 0;
         /** @var MysqlHelperRemoveEntity[] $entries */
         foreach ($arrEntriesChunks as $entries) {
             $fields = $removeEntries->getFields();
@@ -212,14 +223,13 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 $queryParts[] = '(' . \implode(',', $fieldValues) . ')';
             }
 
-            $query = 'DELETE FROM `' . $removeEntries->getTable() . '` WHERE ' . $whereFields . ' IN(' . implode(', ', $queryParts) . ');';
+            $query = 'DELETE FROM ' . $this->quoteIdentifier($removeEntries->getTable()) . ' WHERE ' . $whereFields . ' IN(' . \implode(', ', $queryParts) . ');';
 
             $this->_debugQuery($query);
 
-            $result = null;
             try {
-                //TODO: do something with the result
-                $result = $this->connection->executeStatement($query);
+                $affected = $this->connection->executeStatement($query);
+                $totalRemovedRows += (int)$affected;
             } catch (\Throwable $ex) {
                 if ($this->logger) {
                     $this->logger->error('Unable to remove entries', [
@@ -233,8 +243,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 throw $ex;
             }
         }
-        // TODO: can we get the removed count from the result?
-        return new RemoveResult(1);
+        return new RemoveResult($totalRemovedRows);
     }
 
     public function quoteIdentifiers(array $identifiers): array
@@ -248,16 +257,19 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     public function quoteValues(array $values): array
     {
-        foreach ($values as &$value) {
-            $value = $this->quoteValue($value);
-        }
-
-        return $values;
+        return \array_map(function ($value) {
+            return $this->quoteValue($value);
+        }, $values);
+//        foreach ($values as &$value) {
+//            $value = $this->quoteValue($value);
+//        }
+//
+//        return $values;
     }
 
     public function update(MysqlHelperUpdateEntityCollection $updateEntries): UpdateResult
     {
-        if (count($updateEntries) === 0) {
+        if (\count($updateEntries) === 0) {
             if ($this->logger) {
                 $this->logger->warning('No entities to update');
             }
@@ -275,8 +287,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
         foreach ($updateEntries as $entry) {
             $arrEntries[] = $entry;
         }
-        $arrEntriesChunks = array_chunk($arrEntries, $chunkSize);
-        $chunkIndex = 0;
+        $arrEntriesChunks = \array_chunk($arrEntries, $chunkSize);
         /** @var MysqlHelperUpdateEntity[] $entries */
         foreach ($arrEntriesChunks as $entries) {
             $dataFields = null;
@@ -298,7 +309,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 }
             }
 
-            $query = 'UPDATE `' . $updateEntries->getTable() . '` SET ';
+            $query = 'UPDATE ' . $this->quoteIdentifier($updateEntries->getTable()) . ' SET ';
             $i = 0;
             foreach ($dataFields as $dataField => $quotedDataField) {
                 $query .= ' ' . $quotedDataField . ' = CASE ';
@@ -310,7 +321,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                         foreach ($keyFields as $keyField => $quotedKeyField) {
                             $keyValue = $entry->getKey($keyField);
                             $quotedKeyValue = $this->quoteValue($keyValue);
-                            if (!in_array($quotedKeyValue, $delimiter_fieldvalues[$keyField])) {
+                            if (!\in_array($quotedKeyValue, $delimiter_fieldvalues[$keyField])) {
                                 $delimiter_fieldvalues[$keyField][] = $quotedKeyValue;
                             }
                             $delimiters[] = $quotedKeyField . ' = ' . $quotedKeyValue;
@@ -322,7 +333,7 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
                 }
                 $query .= 'ELSE ' . $quotedDataField . '  END ';
                 $i++;
-                if ($i < count($dataFields)) {
+                if ($i < \count($dataFields)) {
                     $query .= ',';
                 }
             }
@@ -330,15 +341,13 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
             $delimiters = [];
             foreach ($keyFields as $keyField => $quotedKeyField) {
                 $quotedKeyFieldValues = $delimiter_fieldvalues[$keyField];
-                $delimiters[] = $quotedKeyField . ' IN (' . implode(',', $quotedKeyFieldValues) . ')';
+                $delimiters[] = $quotedKeyField . ' IN (' . \implode(',', $quotedKeyFieldValues) . ')';
             }
-            $query .= ' WHERE ' . implode(' AND ', $delimiters) . ';';
+            $query .= ' WHERE ' . \implode(' AND ', $delimiters) . ';';
             $this->_debugQuery($query);
 
-            $result = null;
             try {
-                //TODO: do something with the result
-                $result = $this->connection->executeStatement($query);
+                $this->connection->executeStatement($query);
             } catch (\Throwable $ex) {
                 if ($this->logger !== null) {
                     $this->logger->error('Unable to update entries', [
@@ -351,8 +360,6 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
                 throw $ex;
             }
-
-            $chunkIndex++;
         }
 
         return new UpdateResult();
@@ -375,17 +382,19 @@ class SqlRemoteServiceHelper implements LoggerAwareInterface
 
     private function _debugQuery(string $query, array $binds = []): void
     {
-        if ($this->_debugQueries && $this->logger !== null) {
-            if (count($binds) !== 0) {
-                $query = str_replace('?', '`%s`', $query);
-                $query = vsprintf($query, $binds);
-            }
-
-            $b = PHP_EOL . '    ';
-            //            $query = str_replace('VALUES', $b . 'VALUES', $query);
-            $query = str_replace(['VALUES', 'WHEN', 'WHERE', 'AND'], [$b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'], $query);
-
-            $this->logger->debug($query);
+        if (!$this->_debugQueries || $this->logger === null) {
+            return;
         }
+        if (\count($binds) !== 0) {
+            $query = \str_replace('?', '`%s`', $query);
+            $query = \vsprintf($query, $binds);
+        }
+
+        $b = PHP_EOL . '    ';
+        //            $query = str_replace('VALUES', $b . 'VALUES', $query);
+        $query = \str_replace(['VALUES', 'WHEN', 'WHERE', 'AND'], [$b . 'VALUES', $b . 'WHEN', $b . 'WHERE', $b . 'AND'], $query);
+
+        $this->logger->debug($query);
+
     }
 }

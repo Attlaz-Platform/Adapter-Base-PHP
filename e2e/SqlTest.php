@@ -4,44 +4,84 @@ declare(strict_types=1);
 namespace App\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\SqlRemoteService;
-use Laminas\Db\Exception\ErrorException;
+use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use PHPUnit\Framework\TestCase;
 
 class SqlTest extends TestCase
 {
+    private function getEnvOrSkip(string $key): string
+    {
+        $value = \getenv($key);
+        if ($value === false || $value === '') {
+            $this->markTestSkipped('Environment variable ' . $key . ' is not set');
+        }
+        return $value;
+    }
+
+    private function createSqlService(): SqlRemoteService
+    {
+        $database = $this->getEnvOrSkip('SQL_TEST_DATABASE');
+        $username = $this->getEnvOrSkip('SQL_TEST_USERNAME');
+        $password = $this->getEnvOrSkip('SQL_TEST_PASSWORD');
+        $host = $this->getEnvOrSkip('SQL_TEST_HOST');
+        $port = (int) ($this->getEnvOrSkip('SQL_TEST_PORT'));
+
+        return new SqlRemoteService($database, $username, $password, $host, $port);
+    }
+
+    private function configureSshTunnel(SqlRemoteService $sql): void
+    {
+        $sshKeyFile = $this->getEnvOrSkip('SQL_TEST_SSH_KEY_FILE');
+        $sshUser = $this->getEnvOrSkip('SQL_TEST_SSH_USER');
+        $sshHost = $this->getEnvOrSkip('SQL_TEST_SSH_HOST');
+        $sshPort = (int) (\getenv('SQL_TEST_SSH_PORT') ?: '22');
+
+        $sql->useSSHTunnel($sshKeyFile, $sshUser, $sshHost, $sshPort);
+    }
+
     public function testBasicQuery()
     {
-
-
-        $sql = new SqlRemoteService('vijgeblad_preinstalled_magento', 'app', '9pupXMek9UYHlQho6mwp41oMBb2xensI', '127.0.0.1', 3306);
+        $sql = $this->createSqlService();
 
         $logger = new \Monolog\Logger('test');
         $sql->setLogger($logger);
 
-        $sql->useSSHTunnel(__DIR__ . \DIRECTORY_SEPARATOR . 'laptop.ppk', 'app', 'vijgeblad.hypernode.io', 22);
+        $this->configureSshTunnel($sql);
 
         $result = $sql->query('SELECT * FROM core_config_data');
 
-        $this->assertEquals(1420, \count($result));
-
+        $this->assertGreaterThan(0, \count($result));
     }
 
     public function testInvalidAuthentication()
     {
-        $this->expectException(ErrorException::class);
-        $this->expectExceptionMessageMatches("/Access denied");
+        $this->expectException(ContextualException::class);
 
-        $sql = new SqlRemoteService('vijgeblad_preinstalled_magento', 'app', 'invalidpassword', '127.0.0.1', 3306);
+        $database = $this->getEnvOrSkip('SQL_TEST_DATABASE');
+        $host = $this->getEnvOrSkip('SQL_TEST_HOST');
+        $port = (int) ($this->getEnvOrSkip('SQL_TEST_PORT'));
+
+        $sql = new SqlRemoteService($database, 'invalid_user', 'invalidpassword', $host, $port);
 
         $logger = new \Monolog\Logger('test');
         $sql->setLogger($logger);
 
-        $sql->useSSHTunnel(__DIR__ . \DIRECTORY_SEPARATOR . 'laptop.ppk', 'app', 'vijgeblad.hypernode.io');
+        $this->configureSshTunnel($sql);
 
         $result = $sql->query('SELECT * FROM core_config_data');
-
-        $this->assertEquals(1420, \count($result));
-
     }
 
+    public function testInvalidValue(): void
+    {
+        $this->expectException(ContextualException::class);
+
+        $sql = $this->createSqlService();
+
+        $logger = new \Monolog\Logger('test');
+        $sql->setLogger($logger);
+
+        $this->configureSshTunnel($sql);
+
+        $sql->query('');
+    }
 }

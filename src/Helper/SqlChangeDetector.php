@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\Helper;
 
 use Attlaz\Adapter\Base\RemoteService\SqlRemoteService;
+use Symfony\Component\Console\Helper\Table;
+use Symfony\Component\Console\Output\ConsoleOutput;
 
 
 class SqlChangeDetector
@@ -43,11 +45,10 @@ class SqlChangeDetector
 
     private function shouldMonitor(string $tableName): bool
     {
-        return true;
-        if (str_starts_with($tableName, 'catalog_product_entity')) {
+        if (\str_starts_with($tableName, 'catalog_product_entity')) {
             return true;
         }
-        if (str_starts_with($tableName, 'cataloginventory')) {
+        if (\str_starts_with($tableName, 'cataloginventory')) {
             return true;
         }
 
@@ -58,17 +59,15 @@ class SqlChangeDetector
     {
         $escapedTableName = $this->sql->quoteIdentifier($tableName);
 
-        // TODO: shoudl we limit this?
-        $result = $this->sql->fetchAll('SELECT * FROM ' . $escapedTableName);
-
-        return $result->data;
+        // TODO: should we limit this?
+        return $this->sql->fetchAll('SELECT * FROM ' . $escapedTableName);
     }
 
     private function storeSnapshot(Snapshot $snapshot): void
     {
         $data = \json_encode($snapshot);
 
-        \file_put_contents($snapshot->getName() . 'json', $data);
+        \file_put_contents($snapshot->getName() . '.json', $data);
     }
 
     public function compareSnapshots(string $snapshotAName, string $snapshotBName, array $ignoreTables = []): void
@@ -93,10 +92,9 @@ class SqlChangeDetector
                 $snapshotATableHash = $snapshotA->getTableHash($tableName);
                 $snapshotBTableHash = $snapshotB->getTableHash($tableName);
 
-                //if ($snapshotATableHash !== $snapshotBTableHash) {
                 $differences = $this->compareTableData($snapshotA->getTableData($tableName), $snapshotB->getTableData($tableName));
 
-                if (count($differences) > 0) {
+                if (\count($differences) > 0) {
                     $table->addRow([
                         $tableName,
                         $snapshotATableHash,
@@ -111,18 +109,15 @@ class SqlChangeDetector
                                 \json_encode($difference[0], \JSON_PRETTY_PRINT),
                                 \json_encode($difference[1], \JSON_PRETTY_PRINT),
                             ]);
-                        } else {
-                            if ($i === $max) {
-                                $table->addRow([
-                                    '',
-                                    '... more',
-                                    '... more',
-                                ]);
-                            }
+                        } elseif ($i === $max) {
+                            $table->addRow([
+                                '',
+                                '... more',
+                                '... more',
+                            ]);
                         }
                         $i++;
                     }
-                    //  }
                 }
             }
         }
@@ -131,7 +126,7 @@ class SqlChangeDetector
 
     private function readSnapshot(string $name): Snapshot
     {
-        $rawData = \file_get_contents($name . 'json');
+        $rawData = \file_get_contents($name . '.json');
         $rawSnapshot = \json_decode($rawData, true);
 
         if (isset($rawSnapshot['data'])) {
@@ -145,24 +140,14 @@ class SqlChangeDetector
 
     private function compareTableData(array $tableDataA, array $tableDataB): array
     {
-        $rows = \max(count($tableDataA), count($tableDataB));
+        $rows = \max(\count($tableDataA), \count($tableDataB));
 
         $differences = [];
-        for ($i = 0; $i <= $rows; $i++) {
-            $rowTableA = null;
-            if (isset($tableDataA[$i])) {
-                $rowTableA = $tableDataA[$i];
-            }
-            $rowTableB = null;
-            if (isset($tableDataB[$i])) {
-                $rowTableB = $tableDataB[$i];
-            }
-            if ((\is_null($rowTableA) && !\is_null($rowTableB)) || (!\is_null($rowTableA) && \is_null($rowTableB))) {
-                $differences[] = [
-                    $rowTableA,
-                    $rowTableB,
-                ];
-            } elseif (\json_encode($rowTableA) !== \json_encode($rowTableB)) {
+        for ($i = 0; $i < $rows; $i++) {
+            $rowTableA = $tableDataA[$i] ?? null;
+            $rowTableB = $tableDataB[$i] ?? null;
+
+            if ($rowTableA !== $rowTableB) {
                 $differences[] = [
                     $rowTableA,
                     $rowTableB,

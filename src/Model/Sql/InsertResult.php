@@ -6,4 +6,5 @@ namespace Attlaz\Adapter\Base\Model\Sql;
 class InsertResult
 {
     public int $affectedRows;
+    public int|string|null $lastInsertedId = null;
 }

@@ -62,8 +62,11 @@ class SSHTunnel implements LoggerAwareInterface
         return $securedAuthFile;
     }
 
-    private function getTempDir(): string
+    private function getTempDir(int $attempt = 0): string
     {
+        if ($attempt >= 10) {
+            throw new \Exception('Unable to create temporary directory after ' . $attempt . ' attempts');
+        }
         $rand = StringHelper::generateGuid();
         $tmpDir = \sys_get_temp_dir() . \DIRECTORY_SEPARATOR . $rand;
         if (!\is_dir($tmpDir)) {
@@ -72,7 +75,7 @@ class SSHTunnel implements LoggerAwareInterface
             return $tmpDir;
         }
 
-        return $this->getTempDir();
+        return $this->getTempDir($attempt + 1);
     }
 
     public function close(): void
@@ -137,9 +140,9 @@ class SSHTunnel implements LoggerAwareInterface
          * The argument must be “yes” or “no”. The default is “no”.
          */
         $cmdParts[] = '-o BatchMode=yes';
-        $cmdParts[] = '-i ' . $authFile;
+        $cmdParts[] = '-i ' . \escapeshellarg($authFile);
         $cmdParts[] = '-4 -f -N';
-        $cmdParts[] = '-L  ' . $connectionDetails->localPort . ':' . $connectionDetails->remoteHost . ':' . $connectionDetails->remotePort . ' ' . $this->username . '@' . $this->hostname;
+        $cmdParts[] = '-L  ' . (int)$connectionDetails->localPort . ':' . \escapeshellarg($connectionDetails->remoteHost) . ':' . (int)$connectionDetails->remotePort . ' ' . \escapeshellarg($this->username . '@' . $this->hostname);
 //        $cmdParts[] = 'sleep 10  > /dev/null';
 
         $cmd = \implode(' ', $cmdParts);

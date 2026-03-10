@@ -23,4 +23,10 @@ interface AdapterConnectionInstance
      * @return ConnectionStatusInfo
      */
     public function getInfo(): ConnectionStatusInfo;
+
+    /**
+     * Disconnects the connection if open
+     * @return void
+     */
+    public function disconnect(): void;
 }

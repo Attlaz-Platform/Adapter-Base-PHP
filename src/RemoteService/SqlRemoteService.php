@@ -23,7 +23,7 @@ class SqlRemoteService implements RemoteService
 {
 
 
-    protected string|null $lastQuery = null;
+    protected int|null $lastQuery = null;
     protected bool $connected = false;
     protected int $port;
     protected string $host;
@@ -46,6 +46,9 @@ class SqlRemoteService implements RemoteService
     private string $sshTunnelRemoteHost;
     private bool $sshTunnelVerbose = false;
 
+    private int $maxQueryRetries = 2;
+    private string $charset = 'utf8mb4';
+
     private array|null $options = null;
     private array|null $driverOptions = null;
 
@@ -63,7 +66,7 @@ class SqlRemoteService implements RemoteService
         $this->host = $host;
         $this->port = $port;
         //
-        if (!extension_loaded('mysqli')) {
+        if (!\extension_loaded('mysqli')) {
             throw new \Exception('Mysqli not loaded');
         }
         $this->connected = false;
@@ -98,7 +101,7 @@ class SqlRemoteService implements RemoteService
         }
     }
 
-    public function useSSHTunnel(string $authFile, string $user, string $host, int $port = null, bool $verbose = true): void
+    public function useSSHTunnel(string $authFile, string $user, string $host, int|null $port = null, bool $verbose = true): void
     {
 
         $this->sshTunnel = new SSHTunnel($authFile, $user, $host);
@@ -116,10 +119,10 @@ class SqlRemoteService implements RemoteService
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
-        if (!\is_null($this->_helper)) {
+        if ($this->_helper !== null) {
             $this->_helper->setLogger($logger);
         }
-        if (!\is_null($this->sshTunnel)) {
+        if ($this->sshTunnel !== null) {
             $this->sshTunnel->setLogger($logger);
         }
     }
@@ -129,30 +132,45 @@ class SqlRemoteService implements RemoteService
         return $this->sshTunnel;
     }
 
+    public function delete(string $table, array $criteria): int
+    {
+        $this->connect();
+
+        $result = $this->connection->delete($table, $criteria);
+
+
+        return (int)$result;
+    }
+
+    public function executeQuery(string $sql, array $params = [])
+    {
+        $this->connect();
+        return $this->connection->executeQuery($sql, $params);
+    }
+
     /**
      * @param string $query
      * @param array $bind
      * @return Result
      * @throws \Throwable
      */
-    public function query(string $query, array $bind = []): Result
+    public function query(string $query, array $bind = [], int $retryCount = 0): Result
     {
         $this->connect();
 
         try {
+
             $queryResult = $this->_helper->query($query, $bind);
 
             return $this->_formatResult($queryResult);
         } catch (\Exception $ex) {
             // TODO: this might be a different error when switching to Doctrine
-            if ($ex->getMessage() === 'MySQL server has gone away') {
-                $this->logger->warning('MySQL server has gone away: closing connection & connecting again');
-                //Reconnect & execute query (should we wait a second before reconnecting?
+            if ($retryCount < $this->maxQueryRetries && $ex->getMessage() === 'MySQL server has gone away') {
+                if ($this->logger) {
+                    $this->logger->warning('MySQL server has gone away: closing connection & connecting again', ['retry count' => $retryCount]);
+                }
                 $this->disconnect();
-                //TODO: keep track of retries so we don't get into an infinit loop when we are unable to connect to
-                // the server
-                //TODO: should we reconnect immediately or wait a second
-                return $this->query($query, $bind);
+                return $this->query($query, $bind, $retryCount + 1);
             }
 
             if ($this->logger) {
@@ -166,7 +184,7 @@ class SqlRemoteService implements RemoteService
     {
         if ($this->connected) {
             $reconnectAfter = 20;
-            $secondsSinceLastQuery = gmdate('U') - $this->lastQuery;
+            $secondsSinceLastQuery = \time() - $this->lastQuery;
 
             if ($secondsSinceLastQuery > $reconnectAfter) {
                 if ($this->logger) {
@@ -199,14 +217,14 @@ class SqlRemoteService implements RemoteService
                     'password' => $this->password,
                     'host' => $this->host,
                     'port' => $this->port,
-                    'charset' => 'utf8',
+                    'charset' => $this->charset,
                 ];
 
                 if ($this->options !== null) {
                     $cnf['options'] = $this->options;
                 }
                 if ($this->driverOptions !== null) {
-                    $cnf['driverOptions '] = $this->driverOptions;
+                    $cnf['driverOptions'] = $this->driverOptions;
                 }
 
 
@@ -242,7 +260,7 @@ class SqlRemoteService implements RemoteService
                 throw new ContextualException('Unable to connect to SQL `' . $this->database . '@' . $this->host . ':' . $this->port . ' as ' . $this->username . ' (pw ' . StringHelper::mask($this->password) . ')`', [], 0, $ex);
             }
         }
-        $this->lastQuery = gmdate('U');
+        $this->lastQuery = \time();
 
         return $this->connected;
     }
@@ -262,13 +280,18 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return $this->connection->fetchOne($query, $bind);
+        $x = $this->connection->fetchAllAssociative($query, $bind);
+
+        if (count($x) === 1) {
+            return $x[0];
+        }
+        return null;
     }
 
     /**
      * @throws \Exception
      */
-    public function fetchAll(string $query, array $bind = []): mixed
+    public function fetchAll(string $query, array $bind = []): array
     {
         $this->connect();
 
@@ -339,7 +362,7 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return $this->connection->quote($value);
+        return $this->_helper->quoteValue($value);
     }
 
     /**
@@ -349,15 +372,13 @@ class SqlRemoteService implements RemoteService
     {
         $this->connect();
 
-        return array_map(function ($x) {
-            return $this->connection->quote($x);
-        }, $values);
+        return $this->_helper->quoteValues($values);
     }
 
     /**
      * @throws \Exception
      */
-    public function getLastInsertId(): mixed
+    public function getLastInsertId(): int|string
     {
         $this->connect();
 
@@ -388,10 +409,25 @@ class SqlRemoteService implements RemoteService
         $this->driverOptions = $driverOptions;
     }
 
-    private function disconnect(): void
+    public function setMaxQueryRetries(int $maxQueryRetries): void
+    {
+        $this->maxQueryRetries = $maxQueryRetries;
+    }
+
+    public function setCharset(string $charset): void
+    {
+        $this->charset = $charset;
+    }
+
+    public function disconnect(): void
     {
         $this->connected = false;
-        $this->sshTunnel->close();
+        //if ($this->connection !== null) {
+        $this->connection->close();
+        //}
+        if ($this->sshTunnel !== null) {
+            $this->sshTunnel->close();
+        }
     }
 
     /**
@@ -400,13 +436,24 @@ class SqlRemoteService implements RemoteService
      */
     private function _formatResult(array|DBALResult|bool $mysqlResult): Result
     {
+        // echo 'Format result' . PHP_EOL;
         // TODO: this is not a good method, the result can be anything, there is a lot of overhead
         $affectedRows = 0;
         $data = [];
-        if (is_array($mysqlResult)) {
+        if (\is_array($mysqlResult)) {
+            // var_dump($mysqlResult);
             return new Result($affectedRows, $mysqlResult);
         }
         if ($mysqlResult instanceof DBALResult) {
+
+
+            $affectedRows = $mysqlResult->rowCount();
+            if (\is_numeric($affectedRows)) {
+                return new Result($affectedRows, []);
+            }
+            // var_dump($affectedRows);
+            //  echo get_class($mysqlResult);
+            // var_dump($mysqlResult);
             //  $affectedRows = 0;// $mysqlResult->getAffectedRows();
             // if ($mysqlResult->isQueryResult()) {
 //            foreach ($mysqlResult as $resultItem) {
