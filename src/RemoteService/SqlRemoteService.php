@@ -66,7 +66,7 @@ class SqlRemoteService implements RemoteService
         $this->host = $host;
         $this->port = $port;
         //
-        if (!extension_loaded('mysqli')) {
+        if (!\extension_loaded('mysqli')) {
             throw new \Exception('Mysqli not loaded');
         }
         $this->connected = false;
@@ -119,10 +119,10 @@ class SqlRemoteService implements RemoteService
     public function setLogger(LoggerInterface $logger): void
     {
         $this->logger = $logger;
-        if (!\is_null($this->_helper)) {
+        if ($this->_helper !== null) {
             $this->_helper->setLogger($logger);
         }
-        if (!\is_null($this->sshTunnel)) {
+        if ($this->sshTunnel !== null) {
             $this->sshTunnel->setLogger($logger);
         }
     }
@@ -419,9 +419,12 @@ class SqlRemoteService implements RemoteService
         $this->charset = $charset;
     }
 
-    private function disconnect(): void
+    public function disconnect(): void
     {
         $this->connected = false;
+        //if ($this->connection !== null) {
+        $this->connection->close();
+        //}
         if ($this->sshTunnel !== null) {
             $this->sshTunnel->close();
         }
@@ -437,7 +440,7 @@ class SqlRemoteService implements RemoteService
         // TODO: this is not a good method, the result can be anything, there is a lot of overhead
         $affectedRows = 0;
         $data = [];
-        if (is_array($mysqlResult)) {
+        if (\is_array($mysqlResult)) {
             // var_dump($mysqlResult);
             return new Result($affectedRows, $mysqlResult);
         }
@@ -445,7 +448,7 @@ class SqlRemoteService implements RemoteService
 
 
             $affectedRows = $mysqlResult->rowCount();
-            if (is_numeric($affectedRows)) {
+            if (\is_numeric($affectedRows)) {
                 return new Result($affectedRows, []);
             }
             // var_dump($affectedRows);
