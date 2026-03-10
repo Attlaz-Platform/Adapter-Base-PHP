@@ -16,4 +16,10 @@ interface AdapterConnectionPool
     public function getConnection(string $connectionId, string $className): AdapterConnectionInstance|null;
 
     public function getConnectionDefinition(string $connectionId): AdapterConnectionDefinition|null;
+
+    /**
+     * Disconnect all used connections
+     * @return void
+     */
+    public function disconnectAll(): void;
 }
