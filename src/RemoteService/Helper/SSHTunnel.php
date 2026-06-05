@@ -210,6 +210,10 @@ class SSHTunnel implements LoggerAwareInterface
             // Make ssh exit (non-zero) when the port forward can't be established, so we
             // detect the failure instead of keeping a useless tunnel process around.
             '-o', 'ExitOnForwardFailure=yes',
+            // Keepalives so a dead remote makes ssh exit (freeing the local port) instead
+            // of leaving a half-open tunnel; the connection layer then reopens it.
+            '-o', 'ServerAliveInterval=15',
+            '-o', 'ServerAliveCountMax=3',
             '-i', $authFile,
             '-4', '-N',
             '-L', (int)$connectionDetails->localPort . ':' . $connectionDetails->remoteHost . ':' . (int)$connectionDetails->remotePort,
