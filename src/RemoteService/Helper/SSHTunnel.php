@@ -14,8 +14,21 @@ class SSHTunnel implements LoggerAwareInterface
 {
     private LoggerInterface|null $logger = null;
 
+    /** @var resource|null Handle to the ssh process holding the tunnel open */
+    private $process = null;
+
+    /** @var array<int, resource> */
+    private array $pipes = [];
+
     public function __construct(private readonly string $authFile, private readonly string $username, private readonly string $hostname)
     {
+    }
+
+    public function __destruct()
+    {
+        // Safety net: make sure the tunnel process is gone if the object is collected
+        // without an explicit close().
+        $this->close();
     }
 
     private function copyAuthFileToTempDirectory(): string
@@ -80,7 +93,56 @@ class SSHTunnel implements LoggerAwareInterface
 
     public function close(): void
     {
-        // TODO: how can we close the tunnel?
+        if (!\is_resource($this->process)) {
+            return;
+        }
+
+        try {
+            $status = \proc_get_status($this->process);
+            if ($status['running'] === true) {
+                // Politely ask ssh to stop ...
+                \proc_terminate($this->process, 15); // SIGTERM
+
+                // ... and give it a short grace period before forcing it
+                $deadline = \microtime(true) + 2;
+                while (\microtime(true) < $deadline) {
+                    $status = \proc_get_status($this->process);
+                    if ($status['running'] === false) {
+                        break;
+                    }
+                    \usleep(50000);
+                }
+
+                $status = \proc_get_status($this->process);
+                if ($status['running'] === true) {
+                    \proc_terminate($this->process, 9); // SIGKILL
+                }
+            }
+        } catch (\Throwable $ex) {
+            if ($this->logger !== null) {
+                $this->logger->warning('[SSHTunnel] Error while closing tunnel: ' . $ex->getMessage());
+            }
+        } finally {
+            $this->closePipesAndProcess($this->pipes, $this->process);
+            $this->pipes = [];
+            $this->process = null;
+        }
+    }
+
+    /**
+     * @param array<int, resource> $pipes
+     * @param resource $process
+     */
+    private function closePipesAndProcess(array $pipes, $process): void
+    {
+        foreach ($pipes as $pipe) {
+            if (\is_resource($pipe)) {
+                @\fclose($pipe);
+            }
+        }
+        if (\is_resource($process)) {
+            @\proc_close($process);
+        }
     }
 
     private bool $allowAutomaticOpenPortAssignation = true;
@@ -92,7 +154,8 @@ class SSHTunnel implements LoggerAwareInterface
 
     public function open(SSHTunnelConnection $connectionDetails, bool $verbose = false): SSHTunnelConnection
     {
-
+        // Never leave a previous tunnel running when (re)opening on the same instance.
+        $this->close();
 
         $createdConnectionDetails = $connectionDetails;
         if ($createdConnectionDetails->localPort === null) {
@@ -129,23 +192,31 @@ class SSHTunnel implements LoggerAwareInterface
          */
         //Local forwarding (ssh -L local_port:remote_address:remote_port username@server.com)
 
-        $cmdParts = ['ssh'];
-
-        $cmdParts[] = '-o StrictHostKeyChecking=no';
-        $cmdParts[] = '-o LogLevel=ERROR';
+        // We launch ssh via proc_open (instead of the shell + `-f`) so we keep a handle to
+        // the process and can actually terminate it in close(). Passing the command as an
+        // array avoids a wrapping /bin/sh, so proc_terminate() signals ssh itself. We
+        // therefore no longer pass `-f` (which would fork ssh away and lose the pid).
         /**
          * BatchMode
          * If set to “yes”, passphrase/password querying will be disabled.
          * This option is useful in scripts and other batch jobs where no user is present to supply the password.
          * The argument must be “yes” or “no”. The default is “no”.
          */
-        $cmdParts[] = '-o BatchMode=yes';
-        $cmdParts[] = '-i ' . \escapeshellarg($authFile);
-        $cmdParts[] = '-4 -f -N';
-        $cmdParts[] = '-L  ' . (int)$connectionDetails->localPort . ':' . \escapeshellarg($connectionDetails->remoteHost) . ':' . (int)$connectionDetails->remotePort . ' ' . \escapeshellarg($this->username . '@' . $this->hostname);
+        $cmdParts = [
+            'ssh',
+            '-o', 'StrictHostKeyChecking=no',
+            '-o', 'LogLevel=ERROR',
+            '-o', 'BatchMode=yes',
+            // Make ssh exit (non-zero) when the port forward can't be established, so we
+            // detect the failure instead of keeping a useless tunnel process around.
+            '-o', 'ExitOnForwardFailure=yes',
+            '-i', $authFile,
+            '-4', '-N',
+            '-L', (int)$connectionDetails->localPort . ':' . $connectionDetails->remoteHost . ':' . (int)$connectionDetails->remotePort,
+            $this->username . '@' . $this->hostname,
+        ];
 //        $cmdParts[] = 'sleep 10  > /dev/null';
 
-        $cmd = \implode(' ', $cmdParts);
         //Remote forwarding (ssh -R remote_port:local_address:local_port username@server.com)
         // $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -R  ' . $remotePort .
         // ':10.5.4.248:' . $localPort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
@@ -153,23 +224,56 @@ class SSHTunnel implements LoggerAwareInterface
         // $cmd = $cmd . ' -v';
         //
 
+        $descriptors = [
+            0 => ['pipe', 'r'],
+            1 => ['pipe', 'w'],
+            2 => ['pipe', 'w'],
+        ];
 
-        $returnVar = 1;
+        $pipes = [];
+        $process = \proc_open($cmdParts, $descriptors, $pipes);
+        if (!\is_resource($process)) {
+            throw new \Exception('Unable to start SSH tunnel process');
+        }
 
-        $res = exec($cmd, $output, $returnVar);
+        // We never write to ssh; close stdin and make the output pipes non-blocking so a
+        // full pipe buffer can never stall the tunnel.
+        if (isset($pipes[0]) && \is_resource($pipes[0])) {
+            \fclose($pipes[0]);
+            unset($pipes[0]);
+        }
+        foreach ($pipes as $pipe) {
+            \stream_set_blocking($pipe, false);
+        }
 
-        switch ($returnVar) {
-            case 0:
+        // Wait until the local port is actually listening (tunnel ready), or ssh exits.
+        $timeoutSeconds = 15;
+        $start = \microtime(true);
+        while (true) {
+            $status = \proc_get_status($process);
+            if ($status['running'] === false) {
+                $stderr = isset($pipes[2]) && \is_resource($pipes[2]) ? (string)\stream_get_contents($pipes[2]) : '';
+                $this->closePipesAndProcess($pipes, $process);
+                throw new \Exception('Unable to open SSH tunnel (ssh exited with code ' . $status['exitcode'] . '): ' . \trim($stderr));
+            }
 
+            if (!PortHelper::isPortAvailable('127.0.0.1', $createdConnectionDetails->localPort)) {
                 //Tunnel is open!
                 break;
-            case 255:
+            }
 
-                throw new \Exception('Unable to open SSH tunnel: connection refused');
-            default:
-                throw new \Exception('Unable to open SSH tunnel: unknown error');
+            if ((\microtime(true) - $start) > $timeoutSeconds) {
+                \proc_terminate($process, 15);
+                $this->closePipesAndProcess($pipes, $process);
+                throw new \Exception('Timeout (' . $timeoutSeconds . 's) waiting for SSH tunnel on local port ' . $createdConnectionDetails->localPort);
+            }
+
+            \usleep(100000);
         }
 //        \unlink($authFile);
+
+        $this->process = $process;
+        $this->pipes = $pipes;
 
         return $createdConnectionDetails;
     }

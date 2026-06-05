@@ -190,9 +190,9 @@ class SqlRemoteService implements RemoteService
                 if ($this->logger) {
                     $this->logger->info('Last query was ' . $secondsSinceLastQuery . ' seconds ago, reconnecting');
                 }
-                //Reconnect
-                $this->connected = false;
-                $this->connection->close();
+                //Reconnect: fully disconnect (incl. the SSH tunnel) before opening a new
+                // connection, otherwise the old tunnel process would be orphaned.
+                $this->disconnect();
             }
         }
         //TODO: when using a SSH tunnel, test if the tunnel is still open
