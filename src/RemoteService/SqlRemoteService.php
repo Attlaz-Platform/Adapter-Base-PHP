@@ -61,6 +61,9 @@ class SqlRemoteService implements RemoteService
     private int $reconnectAfterInactivitySeconds = 600;
 
     private int $maxQueryRetries = 2;
+    // Deadlocks are cheap and common to retry (MySQL already rolled back the loser), so they
+    // get a higher ceiling than connection-loss retries, paired with exponential backoff.
+    private int $maxDeadlockRetries = 5;
     private string $charset = 'utf8mb4';
 
     private array|null $options = null;
@@ -386,6 +389,11 @@ class SqlRemoteService implements RemoteService
         $this->maxQueryRetries = $maxQueryRetries;
     }
 
+    public function setMaxDeadlockRetries(int $maxDeadlockRetries): void
+    {
+        $this->maxDeadlockRetries = $maxDeadlockRetries;
+    }
+
     public function setCharset(string $charset): void
     {
         $this->charset = $charset;
@@ -415,45 +423,51 @@ class SqlRemoteService implements RemoteService
 
             return $operation();
         } catch (\Throwable $ex) {
-            if ($attempt < $this->maxQueryRetries) {
-                if ($this->isRetryableConnectionError($ex)) {
-                    if ($this->logger !== null) {
-                        $this->logger->warning('Database connection problem, reconnecting and retrying', [
-                            'attempt' => $attempt + 1,
-                            'max' => $this->maxQueryRetries,
-                            'reason' => $ex->getMessage(),
-                        ]);
-                    }
-
-                    // Drop the dead DB connection; connect() will reuse the SSH tunnel if
-                    // it's still alive, or transparently reopen it if it died too.
-                    $this->reconnectDatabase();
-
-                    // Brief, growing backoff so a DB/tunnel that needs a moment recovers.
-                    \usleep(250000 * ($attempt + 1));
-
-                    return $this->executeResilient($operation, $attempt + 1);
+            if ($this->isRetryableConnectionError($ex) && $attempt < $this->maxQueryRetries) {
+                if ($this->logger !== null) {
+                    $this->logger->warning('Database connection problem, reconnecting and retrying', [
+                        'attempt' => $attempt + 1,
+                        'max' => $this->maxQueryRetries,
+                        'reason' => $ex->getMessage(),
+                    ]);
                 }
 
-                if ($this->isDeadlock($ex)) {
-                    // A deadlock victim's transaction was rolled back by MySQL, but the
-                    // connection is fine. Do NOT reconnect; just wait a short, jittered
-                    // moment (so we don't collide again) and retry the statement.
-                    // NOTE: only safe because these are self-contained statements. If a
-                    // caller wraps several statements in its own transaction, that whole
-                    // transaction must be retried at the caller level, not here.
-                    if ($this->logger !== null) {
-                        $this->logger->warning('Deadlock detected, retrying', [
-                            'attempt' => $attempt + 1,
-                            'max' => $this->maxQueryRetries,
-                            'reason' => $ex->getMessage(),
-                        ]);
-                    }
+                // Drop the dead DB connection; connect() will reuse the SSH tunnel if
+                // it's still alive, or transparently reopen it if it died too.
+                $this->reconnectDatabase();
 
-                    \usleep(50000 * ($attempt + 1) + \random_int(0, 50000));
+                // Brief, growing backoff so a DB/tunnel that needs a moment recovers.
+                \usleep(250000 * ($attempt + 1));
 
-                    return $this->executeResilient($operation, $attempt + 1);
+                return $this->executeResilient($operation, $attempt + 1);
+            }
+
+            if ($this->isDeadlock($ex) && $attempt < $this->maxDeadlockRetries) {
+                // A deadlock victim's transaction was rolled back by MySQL, but the
+                // connection is fine. Do NOT reconnect; just wait and retry the statement.
+                // NOTE: only safe because these are self-contained statements. If a
+                // caller wraps several statements in its own transaction, that whole
+                // transaction must be retried at the caller level, not here.
+
+                // Equal Jitter backoff: an exponentially growing floor (so each attempt
+                // waits at least as long as the previous one) plus a random half on top
+                // (so two deadlock victims don't keep colliding in lock-step). Capped at
+                // 2s so the total retry budget stays bounded.
+                $backoffMicros = (int) \min(2_000_000, 50_000 * (2 ** $attempt));
+                $sleepMicros = \intdiv($backoffMicros, 2) + \random_int(0, \intdiv($backoffMicros, 2));
+
+                if ($this->logger !== null) {
+                    $this->logger->warning('Deadlock detected, retrying', [
+                        'attempt' => $attempt + 1,
+                        'max' => $this->maxDeadlockRetries,
+                        'wait_ms' => \intdiv($sleepMicros, 1000),
+                        'reason' => $ex->getMessage(),
+                    ]);
                 }
+
+                \usleep($sleepMicros);
+
+                return $this->executeResilient($operation, $attempt + 1);
             }
 
             throw $ex;
