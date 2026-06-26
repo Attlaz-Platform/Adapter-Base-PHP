@@ -5,6 +5,26 @@ All notable changes to `attlaz/adapter-base` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.20.0] - 2026-06-26
+
+> **Minimum PHP is now 8.4** (was 8.1). Installs on older PHP are no longer offered this
+> release; all first-party consumers already run 8.4.
+
+### Changed
+
+- **Raised the minimum PHP version to 8.4**, aligning with `adapter-magento2` and `project-base`
+  (already on 8.4) and dropping end-of-life PHP versions. Third-party dependencies were upgraded
+  alongside the bump.
+- **`SqlChangeDetector::readSnapshot()` now fails loudly on a missing or invalid snapshot.**
+  It checks `file_get_contents()` and validates the contents with `json_validate()`, throwing a
+  clear error instead of silently decoding to `null` and building an empty-data snapshot.
+
+### Removed
+
+- **Unreachable code in `ElasticsearchRemoteService::fetchCollection()`.** The method already
+  returned early via `fetchCollectionWithScroll()`; the dead non-scroll search path below that
+  `return` was removed. No behavior change.
+
 ## [1.19.0] - 2026-06-26
 
 ### Changed
@@ -126,6 +146,7 @@ recover transparently from dropped connections and deadlocks.
   unconfigurable 20 seconds, far too aggressive for long-running jobs; the reactive
   connection-loss retry remains the safety net for longer gaps.
 
+[1.20.0]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.20.0%0D1.19.0
 [1.19.0]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.19.0%0D1.18.2
 [1.18.2]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.18.2%0D1.18.1
 [1.18.1]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.18.1%0D1.18.0

@@ -127,6 +127,9 @@ class SqlChangeDetector
     private function readSnapshot(string $name): Snapshot
     {
         $rawData = \file_get_contents($name . '.json');
+        if ($rawData === false || !\json_validate($rawData)) {
+            throw new \RuntimeException('Unable to read a valid JSON snapshot from ' . $name . '.json');
+        }
         $rawSnapshot = \json_decode($rawData, true);
 
         if (isset($rawSnapshot['data'])) {
