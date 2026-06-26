@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\Client;
 
 use Attlaz\Adapter\Base\Helper\ConnectionInactiveTrait;
-use phpseclib3\Crypt\Common\PrivateKey;
 use Psr\Log\LoggerAwareTrait;
 
 class SSH2 extends \phpseclib3\Net\SSH2
@@ -13,7 +12,8 @@ class SSH2 extends \phpseclib3\Net\SSH2
     use LoggerAwareTrait;
 
     private string|null $username = null;
-    private array|null|PrivateKey|string $loginArgs = null;
+    /** @var array all arguments passed to login() (credentials), replayed on reconnect */
+    private array $loginArgs = [];
 
     private readonly string $label;
     private bool $verboseLogging = false;
@@ -48,7 +48,7 @@ class SSH2 extends \phpseclib3\Net\SSH2
             $this->logger->debug('[SSH2] login', ['Instance' => $this->label, 'Username' => $username, 'Seconds since last command' => $this->getSecondsSinceLastCommand()]);
         }
         $this->username = $username;
-        $this->loginArgs = $args[0] ?? null;
+        $this->loginArgs = $args;
         $success = parent::login($username, ...$args);
         if ($success !== false) {
             $this->updateLastCommandTime();
@@ -61,7 +61,6 @@ class SSH2 extends \phpseclib3\Net\SSH2
     public function disconnect(): void
     {
         parent::disconnect();
-        $this->isConnected = false;
         $this->unsetLastCommandTime();
     }
 
@@ -94,7 +93,7 @@ class SSH2 extends \phpseclib3\Net\SSH2
         }
         $this->disconnect();
         try {
-            $this->login($this->username, $this->loginArgs);
+            $this->login($this->username, ...$this->loginArgs);
         } catch (\Exception $ex) {
             if ($this->logger !== null) {
                 $this->logger->error('[SSH2] Failed to reconnect', [

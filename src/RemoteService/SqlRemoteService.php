@@ -3,10 +3,11 @@ declare(strict_types=1);
 
 namespace Attlaz\Adapter\Base\RemoteService;
 
+use Attlaz\Adapter\Base\Helper\PortHelper;
 use Attlaz\Adapter\Base\Model\Sql\InsertResult;
 use Attlaz\Adapter\Base\Model\Sql\RemoveResult;
 use Attlaz\Adapter\Base\Model\Sql\UpdateResult;
-use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
+use Attlaz\Adapter\Base\Model\Ssh\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;
@@ -15,6 +16,9 @@ use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
 use Attlaz\AttlazMonolog\Model\Exception\ContextualException;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\DriverManager;
+use Doctrine\DBAL\Exception\ConnectionLost;
+use Doctrine\DBAL\Exception\DeadlockException;
+use Doctrine\DBAL\Exception\LockWaitTimeoutException;
 use Doctrine\DBAL\Result as DBALResult;
 use Echron\Tools\StringHelper;
 use Psr\Log\LoggerInterface;
@@ -46,7 +50,20 @@ class SqlRemoteService implements RemoteService
     private string $sshTunnelRemoteHost;
     private bool $sshTunnelVerbose = false;
 
+    /** Details of the currently open SSH tunnel, kept across database reconnects */
+    private SSHTunnelConnection|null $sshTunnelConnection = null;
+
+    /**
+     * How long the database connection may sit idle before we proactively reconnect it.
+     * Kept well above typical long-running-job gaps; the reactive "MySQL server has gone
+     * away" retry in query() is the safety net for anything longer.
+     */
+    private int $reconnectAfterInactivitySeconds = 600;
+
     private int $maxQueryRetries = 2;
+    // Deadlocks are cheap and common to retry (MySQL already rolled back the loser), so they
+    // get a higher ceiling than connection-loss retries, paired with exponential backoff.
+    private int $maxDeadlockRetries = 5;
     private string $charset = 'utf8mb4';
 
     private array|null $options = null;
@@ -134,18 +151,12 @@ class SqlRemoteService implements RemoteService
 
     public function delete(string $table, array $criteria): int
     {
-        $this->connect();
-
-        $result = $this->connection->delete($table, $criteria);
-
-
-        return (int)$result;
+        return (int)$this->executeResilient(fn() => $this->connection->delete($table, $criteria));
     }
 
     public function executeQuery(string $sql, array $params = [])
     {
-        $this->connect();
-        return $this->connection->executeQuery($sql, $params);
+        return $this->executeResilient(fn() => $this->connection->executeQuery($sql, $params));
     }
 
     /**
@@ -154,25 +165,12 @@ class SqlRemoteService implements RemoteService
      * @return Result
      * @throws \Throwable
      */
-    public function query(string $query, array $bind = [], int $retryCount = 0): Result
+    public function query(string $query, array $bind = []): Result
     {
-        $this->connect();
-
         try {
-
-            $queryResult = $this->_helper->query($query, $bind);
-
-            return $this->_formatResult($queryResult);
-        } catch (\Exception $ex) {
-            // TODO: this might be a different error when switching to Doctrine
-            if ($retryCount < $this->maxQueryRetries && $ex->getMessage() === 'MySQL server has gone away') {
-                if ($this->logger) {
-                    $this->logger->warning('MySQL server has gone away: closing connection & connecting again', ['retry count' => $retryCount]);
-                }
-                $this->disconnect();
-                return $this->query($query, $bind, $retryCount + 1);
-            }
-
+            // executeResilient reconnects + retries if the connection was lost
+            return $this->executeResilient(fn() => $this->_formatResult($this->_helper->query($query, $bind)));
+        } catch (\Throwable $ex) {
             if ($this->logger) {
                 $this->logger->warning('Something went wrong while executing query: ' . $ex->getMessage());
             }
@@ -183,32 +181,23 @@ class SqlRemoteService implements RemoteService
     public function connect(): bool
     {
         if ($this->connected) {
-            $reconnectAfter = 20;
             $secondsSinceLastQuery = \time() - $this->lastQuery;
 
-            if ($secondsSinceLastQuery > $reconnectAfter) {
+            if ($secondsSinceLastQuery > $this->reconnectAfterInactivitySeconds) {
                 if ($this->logger) {
-                    $this->logger->info('Last query was ' . $secondsSinceLastQuery . ' seconds ago, reconnecting');
+                    $this->logger->info('Last query was ' . $secondsSinceLastQuery . ' seconds ago, reconnecting database connection');
                 }
-                //Reconnect
+                // Reconnect only the database connection. We deliberately keep the SSH
+                // tunnel open (see ensureSSHTunnel()) so an idle gap doesn't spawn a new
+                // ssh process / SSH handshake every time.
                 $this->connected = false;
                 $this->connection->close();
             }
         }
-        //TODO: when using a SSH tunnel, test if the tunnel is still open
 
         if (!$this->connected) {
             try {
-                $sshTunnelConnection = null;
-                if (!\is_null($this->sshTunnel)) {
-                    $connection = new SSHTunnelConnection();
-                    $connection->localPort = $this->sshTunnelLocalPort;
-                    $connection->localHost = $this->sshTunnelLocalHost;
-                    $connection->remoteHost = $this->sshTunnelRemoteHost;
-                    $connection->remotePort = $this->sshTunnelRemotePort;
-
-                    $sshTunnelConnection = $this->sshTunnel->open($connection, $this->sshTunnelVerbose);
-                }
+                $sshTunnelConnection = $this->ensureSSHTunnel();
 
                 $cnf = [
                     'driver' => 'mysqli',
@@ -278,14 +267,14 @@ class SqlRemoteService implements RemoteService
      */
     public function fetchOne(string $query, array $bind = []): array|null
     {
-        $this->connect();
+        return $this->executeResilient(function () use ($query, $bind) {
+            $x = $this->connection->fetchAllAssociative($query, $bind);
 
-        $x = $this->connection->fetchAllAssociative($query, $bind);
-
-        if (count($x) === 1) {
-            return $x[0];
-        }
-        return null;
+            if (count($x) === 1) {
+                return $x[0];
+            }
+            return null;
+        });
     }
 
     /**
@@ -293,10 +282,7 @@ class SqlRemoteService implements RemoteService
      */
     public function fetchAll(string $query, array $bind = []): array
     {
-        $this->connect();
-
-        return $this->connection->fetchAllAssociative($query, $bind);
-
+        return $this->executeResilient(fn() => $this->connection->fetchAllAssociative($query, $bind));
     }
 
     /**
@@ -304,10 +290,7 @@ class SqlRemoteService implements RemoteService
      */
     public function insert(string $table, array $entries, bool $addIgnoreFlag = false): InsertResult
     {
-        $this->connect();
-
-        return $this->_helper->insert($table, $entries, $addIgnoreFlag);
-
+        return $this->executeResilient(fn() => $this->_helper->insert($table, $entries, $addIgnoreFlag));
     }
 
     /**
@@ -315,9 +298,7 @@ class SqlRemoteService implements RemoteService
      */
     public function update(MysqlHelperUpdateEntityCollection $entries): UpdateResult
     {
-        $this->connect();
-
-        return $this->_helper->update($entries);
+        return $this->executeResilient(fn() => $this->_helper->update($entries));
     }
 
     /**
@@ -325,9 +306,7 @@ class SqlRemoteService implements RemoteService
      */
     public function remove(MysqlHelperRemoveEntityCollection $entries): RemoveResult
     {
-        $this->connect();
-        return $this->_helper->remove($entries);
-
+        return $this->executeResilient(fn() => $this->_helper->remove($entries));
     }
 
     /**
@@ -360,9 +339,7 @@ class SqlRemoteService implements RemoteService
      */
     public function quoteValue(string $value): string
     {
-        $this->connect();
-
-        return $this->_helper->quoteValue($value);
+        return $this->executeResilient(fn() => $this->_helper->quoteValue($value));
     }
 
     /**
@@ -370,9 +347,7 @@ class SqlRemoteService implements RemoteService
      */
     public function quoteValues(array $values): array
     {
-        $this->connect();
-
-        return $this->_helper->quoteValues($values);
+        return $this->executeResilient(fn() => $this->_helper->quoteValues($values));
     }
 
     /**
@@ -414,19 +389,216 @@ class SqlRemoteService implements RemoteService
         $this->maxQueryRetries = $maxQueryRetries;
     }
 
+    public function setMaxDeadlockRetries(int $maxDeadlockRetries): void
+    {
+        $this->maxDeadlockRetries = $maxDeadlockRetries;
+    }
+
     public function setCharset(string $charset): void
     {
         $this->charset = $charset;
     }
 
+    public function setReconnectAfterInactivitySeconds(int $seconds): void
+    {
+        $this->reconnectAfterInactivitySeconds = $seconds;
+    }
+
+    /**
+     * Run a database operation, transparently reconnecting and retrying it if the
+     * connection turns out to be dead (e.g. during a long-running job where MySQL or the
+     * SSH tunnel dropped while idle). The operation runs again only after a healthy
+     * connection has been re-established; if it can't be, the original error propagates.
+     *
+     * @param callable():mixed $operation
+     * @return mixed
+     * @throws \Throwable
+     */
+    private function executeResilient(callable $operation, int $attempt = 0): mixed
+    {
+        try {
+            // connect() is inside the try so a failed (re)connect during a transient
+            // outage is retried too, not just a mid-operation connection loss.
+            $this->connect();
+
+            return $operation();
+        } catch (\Throwable $ex) {
+            if ($this->isRetryableConnectionError($ex) && $attempt < $this->maxQueryRetries) {
+                if ($this->logger !== null) {
+                    $this->logger->warning('Database connection problem, reconnecting and retrying', [
+                        'attempt' => $attempt + 1,
+                        'max' => $this->maxQueryRetries,
+                        'reason' => $ex->getMessage(),
+                    ]);
+                }
+
+                // Drop the dead DB connection; connect() will reuse the SSH tunnel if
+                // it's still alive, or transparently reopen it if it died too.
+                $this->reconnectDatabase();
+
+                // Brief, growing backoff so a DB/tunnel that needs a moment recovers.
+                \usleep(250000 * ($attempt + 1));
+
+                return $this->executeResilient($operation, $attempt + 1);
+            }
+
+            if ($this->isDeadlock($ex) && $attempt < $this->maxDeadlockRetries) {
+                // A deadlock victim's transaction was rolled back by MySQL, but the
+                // connection is fine. Do NOT reconnect; just wait and retry the statement.
+                // NOTE: only safe because these are self-contained statements. If a
+                // caller wraps several statements in its own transaction, that whole
+                // transaction must be retried at the caller level, not here.
+
+                // Equal Jitter backoff: an exponentially growing floor (so each attempt
+                // waits at least as long as the previous one) plus a random half on top
+                // (so two deadlock victims don't keep colliding in lock-step). Capped at
+                // 2s so the total retry budget stays bounded.
+                $backoffMicros = (int) \min(2_000_000, 50_000 * (2 ** $attempt));
+                $sleepMicros = \intdiv($backoffMicros, 2) + \random_int(0, \intdiv($backoffMicros, 2));
+
+                if ($this->logger !== null) {
+                    $this->logger->warning('Deadlock detected, retrying', [
+                        'attempt' => $attempt + 1,
+                        'max' => $this->maxDeadlockRetries,
+                        'wait_ms' => \intdiv($sleepMicros, 1000),
+                        'reason' => $ex->getMessage(),
+                    ]);
+                }
+
+                \usleep($sleepMicros);
+
+                return $this->executeResilient($operation, $attempt + 1);
+            }
+
+            throw $ex;
+        }
+    }
+
+    private function reconnectDatabase(): void
+    {
+        if ($this->connected) {
+            $this->connected = false;
+            try {
+                $this->connection->close();
+            } catch (\Throwable) {
+                // The connection is already gone; nothing to clean up
+            }
+        }
+    }
+
+    /**
+     * Distinguish a connection-level problem (worth reconnecting + retrying) from a normal
+     * SQL error (which we must not retry). Walks the exception chain because DBAL wraps the
+     * driver error, and our own connect() wraps it again in a ContextualException.
+     *
+     * Deliberately conservative: only connection-establishment / connection-lost signals,
+     * never things like syntax errors, constraint violations or query timeouts.
+     */
+    private function isRetryableConnectionError(\Throwable $ex): bool
+    {
+        $needles = [
+            'gone away',            // MySQL server has gone away
+            'Lost connection',      // Lost connection to MySQL server
+            'Error while sending',  // Error while sending QUERY packet
+            'Broken pipe',
+            'Connection refused',   // DB briefly down / restarting
+            'Too many connections', // rode out a connection spike
+            'Connection timed out',
+        ];
+
+        $current = $ex;
+        while ($current !== null) {
+            if ($current instanceof ConnectionLost) {
+                return true;
+            }
+
+            $message = $current->getMessage();
+            if ($message !== '') {
+                foreach ($needles as $needle) {
+                    if (\stripos($message, $needle) !== false) {
+                        return true;
+                    }
+                }
+            }
+
+            $current = $current->getPrevious();
+        }
+
+        return false;
+    }
+
+    /**
+     * Detect a deadlock / lock-wait-timeout. These are transient: MySQL rolled back the
+     * losing transaction, so the right response is a short wait + retry, not a crash.
+     */
+    private function isDeadlock(\Throwable $ex): bool
+    {
+        $current = $ex;
+        while ($current !== null) {
+            if ($current instanceof DeadlockException || $current instanceof LockWaitTimeoutException) {
+                return true;
+            }
+
+            $message = $current->getMessage();
+            if ($message !== ''
+                && (\stripos($message, 'Deadlock found') !== false
+                    || \stripos($message, 'Lock wait timeout') !== false)) {
+                return true;
+            }
+
+            $current = $current->getPrevious();
+        }
+
+        return false;
+    }
+
+    /**
+     * Open the SSH tunnel if needed and return its connection details (or null when no
+     * tunnel is configured). The tunnel is kept open across database reconnects; we only
+     * (re)open it when it was never opened or its local port is no longer listening.
+     */
+    private function ensureSSHTunnel(): ?SSHTunnelConnection
+    {
+        if ($this->sshTunnel === null) {
+            return null;
+        }
+
+        // Reuse the existing tunnel while its local port is still listening
+        if ($this->sshTunnelConnection !== null) {
+            $localPort = $this->sshTunnelConnection->localPort;
+            if ($localPort !== null && !PortHelper::isPortAvailable($this->sshTunnelLocalHost, $localPort)) {
+                return $this->sshTunnelConnection;
+            }
+            if ($this->logger !== null) {
+                $this->logger->info('SSH tunnel on local port ' . $localPort . ' is no longer open, reopening');
+            }
+            $this->sshTunnel->close();
+            $this->sshTunnelConnection = null;
+        }
+
+        $connection = new SSHTunnelConnection();
+        $connection->localPort = $this->sshTunnelLocalPort;
+        $connection->localHost = $this->sshTunnelLocalHost;
+        $connection->remoteHost = $this->sshTunnelRemoteHost;
+        $connection->remotePort = $this->sshTunnelRemotePort;
+
+        $this->sshTunnelConnection = $this->sshTunnel->open($connection, $this->sshTunnelVerbose);
+
+        return $this->sshTunnelConnection;
+    }
+
     public function disconnect(): void
     {
-        $this->connected = false;
-        //if ($this->connection !== null) {
-        $this->connection->close();
-        //}
+        if ($this->connected) {
+            $this->connected = false;
+            $this->connection->close();
+        }
+
+        // Always tear down the tunnel if present (also covers the case where connecting
+        // threw after the tunnel was opened but before the DB connection succeeded).
         if ($this->sshTunnel !== null) {
             $this->sshTunnel->close();
+            $this->sshTunnelConnection = null;
         }
     }
 

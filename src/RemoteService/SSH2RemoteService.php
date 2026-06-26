@@ -6,6 +6,7 @@ namespace Attlaz\Adapter\Base\RemoteService;
 
 use Attlaz\Adapter\Base\Client\SFTP;
 use Attlaz\Adapter\Base\Client\SSH2;
+use Attlaz\Adapter\Base\Model\Ssh\SSHCommandResult;
 use Attlaz\Adapter\Base\Model\DiskInformation;
 use Echron\Tools\ExceptionHelper;
 use phpseclib3\Crypt\RSA;
@@ -176,7 +177,7 @@ class SSH2RemoteService implements LoggerAwareInterface
     {
 
         $result = [];
-        $totalOutput = $this->execute('df -k');
+        $totalOutput = $this->execute('df -k')->output;
 
         $totalOutputLines = \explode(\PHP_EOL, $totalOutput);
 
@@ -228,13 +229,20 @@ class SSH2RemoteService implements LoggerAwareInterface
         return $result;
     }
 
+    /**
+     * Run a command and return its aggregated output together with the exit status.
+     *
+     * Output streams live via $outputCallback (invoked per chunk while the command runs); the
+     * returned SSHCommandResult carries the full buffered output plus the exit status, which is only
+     * known once the command finishes and therefore cannot be streamed.
+     */
     public function execute(
         string        $command,
         callable|null $outputCallback = null,
         string        $lineSeparator = '',
         bool          $pty = false,
         int|null      $timeout = null
-    ): string
+    ): SSHCommandResult
     {
         if ($this->logger !== null) {
             $this->logger->debug('[SSH] execute: ' . $command);
@@ -248,6 +256,7 @@ class SSH2RemoteService implements LoggerAwareInterface
         $output = [];
 
         $exception = null;
+        $exitStatus = null;
 
         // Suppress PHP warnings from underlying stream operations (fsockopen, stream_select)
         // that phpseclib may emit on network failures
@@ -275,6 +284,12 @@ class SSH2RemoteService implements LoggerAwareInterface
             };
 
             $result = $this->sshClient->exec($command, $callback);
+
+            // Capture the command's exit status so callers can tell a non-zero exit (that still
+            // printed output) apart from success. getExitStatus() returns false when unavailable
+            // (e.g. PTY mode); normalise that to null.
+            $rawExitStatus = $this->sshClient->getExitStatus();
+            $exitStatus = $rawExitStatus === false ? null : $rawExitStatus;
 
             if ($pty) {
                 $data = $this->sshClient->read();
@@ -313,7 +328,7 @@ class SSH2RemoteService implements LoggerAwareInterface
             throw $exception;
         }
 
-        return \implode($lineSeparator, $output);
+        return new SSHCommandResult(\implode($lineSeparator, $output), $exitStatus);
     }
 
     public function dirExists(string $path): bool
@@ -436,13 +451,15 @@ class SSH2RemoteService implements LoggerAwareInterface
 
     private function cleanLine(string $input): string
     {
-        //Remove colors
-        $input = addcslashes($input, "\0..\37!@\177..\377");
-        $input = \str_replace([
-            //            '\b',
-            '\n',
-        ], \PHP_EOL, $input);
+        // Strip ANSI escape / colour sequences (CSI: ESC [ ... final byte, e.g. colour codes).
+        $input = \preg_replace('/\x1B\[[0-9;?]*[ -\/]*[@-~]/', '', $input);
 
-        return trim($input);
+        // Drop remaining C0 control characters and DEL, but keep tab/newline/carriage return.
+        // This deliberately leaves printable ASCII (including '@' and '!') and all bytes >= 0x80
+        // (UTF-8 multibyte sequences) untouched, so output such as JSON, e-mail addresses and
+        // accented text survives intact.
+        $input = \preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', $input);
+
+        return \trim($input);
     }
 }

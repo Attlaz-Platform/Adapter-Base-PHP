@@ -120,7 +120,7 @@ class SshConnection extends SSH2RemoteService implements AdapterConnectionInstan
     {
 
 
-        $rawUptimeData = $this->execute('uptime');
+        $rawUptimeData = $this->execute('uptime')->output;
         $rawUptimeData = str_replace([' up ', 'load average:'], [', ', ''], $rawUptimeData);
         $x = explode(', ', $rawUptimeData);
 
@@ -170,8 +170,8 @@ class SshConnection extends SSH2RemoteService implements AdapterConnectionInstan
     public function getInfo(): ConnectionStatusInfo
     {
         $result = new ConnectionStatusInfo();
-        $result->addInfo('path', 'Current path (PWD)', $this->execute('pwd'));
-        $result->addInfo('hostname', 'Hostname', $this->execute('hostname'));
+        $result->addInfo('path', 'Current path (PWD)', $this->execute('pwd')->output);
+        $result->addInfo('hostname', 'Hostname', $this->execute('hostname')->output);
 
 
         $arrDiskInformation = [];

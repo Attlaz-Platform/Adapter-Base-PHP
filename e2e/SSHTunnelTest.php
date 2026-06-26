@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace App\Helper;
 
 use Attlaz\Adapter\Base\Helper\PortHelper;
-use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
+use Attlaz\Adapter\Base\Model\Ssh\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\SSHTunnel;
 use PHPUnit\Framework\TestCase;
 
