@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace Attlaz\Adapter\Base\Model;
+namespace Attlaz\Adapter\Base\Model\Ssh;
 
 class SSHTunnelConnection
 {

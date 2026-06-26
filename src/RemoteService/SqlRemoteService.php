@@ -7,7 +7,7 @@ use Attlaz\Adapter\Base\Helper\PortHelper;
 use Attlaz\Adapter\Base\Model\Sql\InsertResult;
 use Attlaz\Adapter\Base\Model\Sql\RemoveResult;
 use Attlaz\Adapter\Base\Model\Sql\UpdateResult;
-use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
+use Attlaz\Adapter\Base\Model\Ssh\SSHTunnelConnection;
 use Attlaz\Adapter\Base\RemoteService\Helper\MysqlHelperUpdateEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Remove\MysqlHelperRemoveEntityCollection;
 use Attlaz\Adapter\Base\RemoteService\Helper\Result;

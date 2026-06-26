@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Attlaz\Adapter\Base\RemoteService\Helper;
 
 use Attlaz\Adapter\Base\Helper\PortHelper;
-use Attlaz\Adapter\Base\Model\SSHTunnelConnection;
+use Attlaz\Adapter\Base\Model\Ssh\SSHTunnelConnection;
 use Echron\Tools\FileSystem;
 use Echron\Tools\StringHelper;
 use Psr\Log\LoggerAwareInterface;
