@@ -5,7 +5,38 @@ All notable changes to `attlaz/adapter-base` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.19.0] - 2026-06-26
+
+### Changed
+
+- **`SSH2RemoteService::execute()` now returns an `SSHCommandResult` instead of a bare `string`.**
+  The previous signature discarded the command's exit status entirely, so a command that exited
+  non-zero but still printed output was indistinguishable from success. `execute()` now returns a
+  `Attlaz\Adapter\Base\Model\Ssh\SSHCommandResult` value object carrying `->output` (the aggregated
+  output, as before), `->exitStatus` (`int|null`; `null` when unavailable, e.g. PTY mode) and a
+  `->successful()` helper. It is `Stringable`, so string concatenation/casts keep working.
+  *Migration:* callers that used the return value as a string must read `->output` (or cast).
+  Streaming is unchanged — live output is still delivered via the `$outputCallback`; the exit
+  status is only known once the command finishes and therefore is not streamable.
+- **Moved `SSHTunnelConnection` into the new `Model\Ssh` sub-namespace.**
+  `Attlaz\Adapter\Base\Model\SSHTunnelConnection` → `Attlaz\Adapter\Base\Model\Ssh\SSHTunnelConnection`,
+  matching the existing `Model\Sql` / `Model\Connection` convention. *Migration:* update `use`
+  statements (no first-party consumers were found referencing the old path).
+
+### Added
+
+- **`Attlaz\Adapter\Base\Model\Ssh\SSHCommandResult`** — value object returned by
+  `SSH2RemoteService::execute()` (`output`, `exitStatus`, `successful()`, `Stringable`).
+
+### Fixed
+
+- **`execute()` no longer corrupts non-ASCII or structured command output.** `cleanLine()`
+  escaped `@`, `!` and every byte `>= 0x80` (via `addcslashes`) and rewrote literal `\n`, which
+  mangled JSON payloads, e-mail addresses and UTF-8 / accented text passing through SSH. It now
+  strips only ANSI colour/escape (CSI) sequences and C0 control characters (keeping
+  tab/newline/carriage return), leaving printable ASCII and all UTF-8 bytes intact.
+
+## [1.18.2] - 2026-06-09
 
 ### Added
 
@@ -22,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`min(2s, 50ms·2^attempt)` split into floor + jitter), capped at 2s, so each retry waits at
   least as long as the previous one while still de-syncing colliding transactions. The chosen
   wait is now included in the "Deadlock detected, retrying" log as `wait_ms`.
+
+## [1.18.1] - 2026-06-05
 
 ### Fixed
 
@@ -93,4 +126,7 @@ recover transparently from dropped connections and deadlocks.
   unconfigurable 20 seconds, far too aggressive for long-running jobs; the reactive
   connection-loss retry remains the safety net for longer gaps.
 
+[1.19.0]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.19.0%0D1.18.2
+[1.18.2]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.18.2%0D1.18.1
+[1.18.1]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.18.1%0D1.18.0
 [1.18.0]: https://bitbucket.org/attlaz/adapter-base/branches/compare/1.18.0%0D1.17.2
