@@ -9,7 +9,7 @@
       "homepage": "https://echron.com"
     }
   ],
-  "license": "proprietary",
+  "license": "MIT",
   "support": {
     "email": "support@attlaz.com",
     "docs": "https://docs.attlaz.com/"
