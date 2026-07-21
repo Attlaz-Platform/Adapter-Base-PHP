@@ -219,15 +219,6 @@ class SSHTunnel implements LoggerAwareInterface
             '-L', (int)$connectionDetails->localPort . ':' . $connectionDetails->remoteHost . ':' . (int)$connectionDetails->remotePort,
             $this->username . '@' . $this->hostname,
         ];
-//        $cmdParts[] = 'sleep 10  > /dev/null';
-
-        //Remote forwarding (ssh -R remote_port:local_address:local_port username@server.com)
-        // $cmd = 'ssh -o StrictHostKeyChecking=no -o LogLevel=ERROR  -i ' . $authFile . ' -4 -f -R  ' . $remotePort .
-        // ':10.5.4.248:' . $localPort . ' ' . $this->username . '@' . $this->hostname . ' sleep 10  > /dev/null';
-        //        if ($verbose) {
-        // $cmd = $cmd . ' -v';
-        //
-
         $descriptors = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
