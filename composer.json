@@ -19,11 +19,11 @@
     "echron/datatypes": "^1.6.0|^2.1.0",
     "echron/tools": "^1.8.1",
     "phpseclib/phpseclib": "^3.0.55",
-    "attlaz/client": "^1.20.1",
+    "attlaz/client": "^1.23.0",
     "psr/simple-cache": "^3.0.0",
     "psr/log": "^1 | ^2 | ^3",
-    "attlaz/attlaz-monolog": "^2.1.2",
-    "doctrine/dbal": "^4.4.3",
+    "attlaz/attlaz-monolog": "^2.2.2",
+    "doctrine/dbal": "^4.4.4",
     "ext-json": "*"
   },
   "require-dev": {
